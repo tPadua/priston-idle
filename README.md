@@ -22,7 +22,7 @@ O [estado do Marco Zero](docs/marco-zero.md) registra os pontos que ficaram em a
 
 ## Trabalhar em paralelo
 
-O repositório privado é `tPadua/priston-idle`. O dono convida colaboradores em **Settings → Collaborators**. Cada pessoa clona o repositório e cria a sua branch a partir de `main`:
+O repositório é `tPadua/priston-idle`. Quem tem acesso de escrita pode enviar uma branch diretamente. Quem tem acesso de leitura pode usar um fork e abrir um pull request. O dono gerencia o acesso em **Settings → Collaborators**. Para clonar e começar a partir de `main`:
 
 ```powershell
 git switch main
