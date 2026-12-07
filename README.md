@@ -4,19 +4,15 @@
 
 ## Rodar no Windows
 
-Use Git, PowerShell e Node.js 24 LTS ou superior. Para rodar a versão atual, você precisa de uma cópia local já preparada dos dados e recursos que tem autorização para usar. O repositório por si só permite editar o código. A compilação e a execução precisam dos arquivos locais indicados abaixo.
+Use Git, PowerShell e Node.js 24 LTS ou superior. Clone o repositório e dê dois cliques em `abrir-jogo.cmd`. Na primeira vez, indique a pasta dos recursos locais autorizados. O iniciador instala as dependências e abre a tela de login no navegador. Nas próximas vezes, ele reutiliza a configuração e só reinstala dependências quando o arquivo de versões do npm muda. Use Ctrl+C na janela do servidor para encerrar.
 
-Na raiz do clone, informe o caminho da instalação local que contém `idle-web`, `MOBS` e `CHARACTERS`:
+Os mapas, modelos, áudios e dados provenientes dos jogos de referência dependem de uma instalação local preparada. Os arquivos do GitHub permitem começar a editar o código. Para jogar, a pasta informada precisa conter `idle-web`, `MOBS` e `CHARACTERS`, com a estrutura da instalação do projeto. Se preferir informar o caminho pelo terminal, rode na raiz do clone:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\configurar-recursos-locais.ps1 -Origem 'D:\PristonIdle\pristontale-1'
-cd idle-web
-npm ci
-$env:PRISTON_RUNTIME_V2_PLAYER = '1'
-npm run dev -- --webpack -H 127.0.0.1
+.\abrir-jogo.cmd -Recursos 'D:\PristonIdle\pristontale-1'
 ```
 
-Abra `http://127.0.0.1:3000`. Faça uma conta de teste no próprio jogo. Os dados da conta ficam em `idle-web/.local-data`.
+A tela de login fica em `http://127.0.0.1:3000/playable-v02` por padrão. Se a porta estiver ocupada, rode `.\abrir-jogo.cmd -Porta 3001`. Faça uma conta de teste no próprio jogo. Os dados da conta ficam em `idle-web/.local-data`.
 
 O script cria apontamentos locais para `idle-web/game-data`, os catálogos de `idle-web/generated-assets`, a pasta `idle-web/.pweb-stage-assets`, arquivos JSON consumidos pelo jogo, recursos de `idle-web/public` e os pacotes de personagens e monstros. Se trabalhar com esses recursos, aponte para uma cópia de trabalho separada para evitar editar a instalação original pelo apontamento. O código copiado para o clone é independente.
 
@@ -26,7 +22,7 @@ O [estado do Marco Zero](docs/marco-zero.md) registra os pontos que ficaram em a
 
 ## Trabalhar em paralelo
 
-Crie um repositório privado e vazio chamado `priston-idle` no GitHub. Depois do primeiro push, convide o José em **Settings → Collaborators**. Cada pessoa clona o mesmo repositório e cria a sua branch a partir de `main`:
+O repositório privado é `tPadua/priston-idle`. O dono convida colaboradores em **Settings → Collaborators**. Cada pessoa clona o repositório e cria a sua branch a partir de `main`:
 
 ```powershell
 git switch main

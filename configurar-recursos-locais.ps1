@@ -1,18 +1,11 @@
-# Configura os caminhos esperados pelo jogo usando recursos já presentes no PC.
+﻿# Configura os caminhos esperados pelo jogo usando recursos já presentes no PC.
 param(
-  [Parameter(Mandatory = $true)]
-  [string]$Origem
+  [string]$Origem,
+  [switch]$Verificar
 )
 
 $ErrorActionPreference = 'Stop'
 $raiz = (Get-Item -LiteralPath $PSScriptRoot).FullName
-$diretorio = Get-Item -LiteralPath $Origem
-if (-not $diretorio.PSIsContainer) { throw 'Informe a pasta raiz da instalação local.' }
-$origemAbsoluta = $diretorio.FullName
-if ($origemAbsoluta -eq $raiz -or $origemAbsoluta.StartsWith("$raiz\", [StringComparison]::OrdinalIgnoreCase)) {
-  throw 'Escolha uma instalação local fora do clone.'
-}
-
 $pastasObrigatorias = @(
   'idle-web/game-data',
   'idle-web/generated-assets',
@@ -42,11 +35,27 @@ $pastasOpcionais = @(
   'bin/Client/wav',
   'bin/Client/image/Sinimage/Sound'
 )
-$faltando = @($pastasObrigatorias | Where-Object {
-  -not (Test-Path -LiteralPath (Join-Path $origemAbsoluta $_) -PathType Container)
-}) + @($arquivosObrigatorios | Where-Object {
-  -not (Test-Path -LiteralPath (Join-Path $origemAbsoluta $_) -PathType Leaf)
-})
+function RecursosAusentes([string]$Pasta) {
+  $pastasObrigatorias | Where-Object {
+    -not (Test-Path -LiteralPath (Join-Path $Pasta $_) -PathType Container)
+  }
+  $arquivosObrigatorios | Where-Object {
+    -not (Test-Path -LiteralPath (Join-Path $Pasta $_) -PathType Leaf)
+  }
+}
+
+if ($Verificar) {
+  RecursosAusentes $raiz
+  return
+}
+if (-not $Origem) { throw 'Informe a pasta raiz dos recursos locais com -Origem.' }
+$diretorio = Get-Item -LiteralPath $Origem
+if (-not $diretorio.PSIsContainer) { throw 'A origem dos recursos precisa ser uma pasta.' }
+$origemAbsoluta = $diretorio.FullName
+if ($origemAbsoluta -eq $raiz -or $origemAbsoluta.StartsWith("$raiz\", [StringComparison]::OrdinalIgnoreCase)) {
+  throw 'Escolha uma origem fora do clone.'
+}
+$faltando = @(RecursosAusentes $origemAbsoluta)
 if ($faltando.Count) {
   throw "Recursos obrigatórios ausentes em $origemAbsoluta`n$($faltando -join "`n")"
 }
