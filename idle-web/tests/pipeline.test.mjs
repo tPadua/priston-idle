@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
+import {root,read,classes,monsters,maps,csv,mapConnections,validate,hash} from '../../tools/priston-data/core.mjs';
+import {probeSmd} from '../../tools/priston-data/probe.mjs';
+import {timeToKill,offlineFarm,FORMULA_NOTICE} from '../experimental/combat.mjs';
+const folder=path.join(root,'idle-web/game-data');
+test('CSV parser handles quotes and commas',()=>assert.deepEqual(csv('a,b\n"x,y",z\n'),[{a:'x,y',b:'z'}]));
+test('class importer and schema',()=>{const c=classes();assert.equal(c.length,read('characters.csv').length);assert.equal(c.length,8);assert.ok(c.every(x=>x.id&&x.name&&x.sourceReferences.length&&x.confidence==='CONFIRMED'))});
+test('monster variants preserve configuration paths',()=>{const m=monsters();assert.equal(m.length,read('monsters.csv').length);assert.equal(new Set(m.map(x=>x.id)).size,m.length);assert.ok(m.every(x=>x.level>=0&&x.hp>=0&&x.exp>=0))});
+test('map importer resolves known connections and flags unresolved',()=>{const m=maps();assert.equal(m.length,read('maps.csv').length);assert.ok(m.find(x=>x.id===11).unresolvedConnections.includes('46'));assert.deepEqual(mapConnections('cnt+1;2',1).known,[2])});
+test('generated catalogue has source-backed items',()=>{const records=JSON.parse(fs.readFileSync(path.join(folder,'items.json'),'utf8'));assert.ok(records.length>0);assert.ok(records.every(x=>x.sourceReferences.length>=2))});
+test('manifest hashes effective JSON bytes',()=>{const man=JSON.parse(fs.readFileSync(path.join(folder,'manifest.json'),'utf8'));for(const f of man.files){const b=fs.readFileSync(path.join(folder,f.path));assert.equal(hash(b),f.sha256);const parsed=JSON.parse(b);assert.equal(f.path==='asset-resolution-report.json'?parsed.records.length:parsed.length,f.recordCount)}});
+test('validation rejects bad monster and connection',()=>{const d={classes:classes(),monsters:monsters(),maps:maps(),items:[]};d.monsters[0].hp=-1;d.maps[0].connections.push(9999);const messages=validate(d,false);assert.ok(messages.some(x=>x.severity==='ERROR'&&x.message.includes('hp')));assert.ok(messages.some(x=>x.severity==='ERROR'&&x.message.includes('connection')))});
+test('SMD header parser reads original sample without writing',()=>{const p=path.join(root,'bin/Client/char/monster/ArmBeetle/ArmBeetle.smd'),s=probeSmd(p);assert.equal(s.version,'0.62');assert.ok(s.objectCount>0);assert.equal(s.meshMetadata,'UNRESOLVED')});
+test('experimental time to kill and offline farm',()=>{assert.equal(FORMULA_NOTICE,'NOT ORIGINAL GAME FORMULA');assert.equal(timeToKill(500,100),5);assert.deepEqual(offlineFarm(500,20,100,60),{kills:12,totalExp:240,timeToKill:5});assert.equal(timeToKill(500,0),null)});

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 112" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">PrisonIdle gate sigil</title>
+  <desc id="desc">An old iron gate beneath a darkened sun, enclosed by a pointed stone shield.</desc>
+  <path d="M48 4 84 17v33c0 27-13 45-36 58C31 95 12 77 12 50V17L48 4Z" stroke="#D0AF79" stroke-width="3"/>
+  <path d="M27 69V53a21 21 0 0 1 42 0v25L48 91 27 78V69Z" stroke="#B58B55" stroke-width="2.5"/>
+  <path d="M36 50v26M48 46v37M60 50v26M28 64h40" stroke="#D0AF79" stroke-width="2" stroke-linecap="square"/>
+  <circle cx="48" cy="27" r="5" fill="#B58B55"/>
+  <path d="M48 18v-6M48 43v-4M39 27h-6M63 27h-6M42 21l-4-4M58 21l4-4" stroke="#77552F" stroke-width="2"/>
+</svg>

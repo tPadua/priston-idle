@@ -1,0 +1,816 @@
+/* HUD do mundo (PadaviumPT V0.2), estilo MMO antigo. Tokens e utilitários pv-* em app/padavium-ui.css.
+   Mapa da tela (desktop):
+   [retrato]                     [alvo]                       [minimapa]
+   [ficha]
+   [mensagens]
+               [ HP/MP/SP ‖ ataque | F1 … F8 ‖ menu C I M B Z ⛶ · ouro ]   ← console de madeira e ferro
+   [=================== faixa de EXP (portão) ===================]      */
+
+.page {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  min-height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--pv-ink);
+  background: #000;
+  font: 12px/1.4 var(--pv-font-ui);
+}
+
+.layout,
+.viewport {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.viewport { overflow: hidden; background: #000; }
+.canvasHost { position: absolute; z-index: 0; inset: 0; }
+.canvasHost canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+
+/* ---------- overlay técnico (F3) ---------- */
+.debugOverlay {
+  position: absolute;
+  z-index: 6;
+  top: 90px;
+  left: var(--pv-hud-gap);
+  display: grid;
+  gap: 3px;
+  max-width: min(420px, calc(100vw - 28px));
+  padding: 8px 10px;
+  border: 1px solid #3c3a36;
+  background: rgba(0, 0, 0, 0.82);
+  color: #c9d2c0;
+  font: 10px/1.4 ui-monospace, monospace;
+  pointer-events: none;
+}
+
+.debugOverlay[hidden] { display: none; }
+.debugOverlay strong { color: var(--pv-gold-hi); }
+
+/* ---------- alvo (topo, centro) ---------- */
+.targetHud {
+  position: absolute;
+  z-index: 8;
+  top: var(--pv-hud-gap);
+  left: 50%;
+  width: min(330px, calc(100vw - 2 * var(--pv-minimap) - 60px));
+  min-width: 210px;
+  transform: translateX(-50%);
+}
+
+.targetClose {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  font-size: 11px;
+}
+
+.targetPrompt {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--pv-hud-gap) + 4px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #d9ceb2;
+  font-size: 11px;
+  white-space: nowrap;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.hoverHint {
+  position: absolute;
+  z-index: 7;
+  top: calc(var(--pv-hud-gap) + 74px);
+  left: 50%;
+  color: #ff9a6a;
+  font: 700 12px/1 var(--pv-font-ui);
+  white-space: nowrap;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ---------- janela de mensagens (canto inferior esquerdo) ---------- */
+.log {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(var(--pv-exp-h) + var(--pv-dock-h) + 8px);
+  left: var(--pv-hud-gap);
+  display: flex;
+  width: 380px;
+  height: 128px;
+  flex-direction: column;
+  border: 1px solid rgba(167, 132, 80, 0.55);
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+
+.logHead {
+  padding: 2px 3px 0 !important;
+  border-bottom: 1px solid #6d5534 !important;
+  background: linear-gradient(180deg, rgba(40, 31, 19, 0.9), rgba(20, 15, 9, 0.9));
+}
+
+/* abas de pasta: a selecionada fica mais clara e "cola" na janela */
+.logTabs { display: flex; gap: 2px; }
+
+.logTab {
+  position: relative;
+  top: 1px;
+  padding: 2px 9px 2px;
+  border: 1px solid;
+  border-bottom: 0;
+  border-color: #5a462a #1d150b transparent #5a462a;
+  background: linear-gradient(180deg, #2a2116, #16110a);
+  color: #a4977a;
+  font: 700 10px/1.2 var(--pv-font-ui);
+  text-shadow: 1px 1px 0 #000;
+  cursor: pointer;
+}
+
+.logTab:hover { color: #f0e2bc; }
+
+.logTab[aria-selected="true"] {
+  border-color: #c9a463 #4a3417 transparent #c9a463;
+  background: linear-gradient(180deg, #5c4829, #2c2214);
+  color: var(--pv-name);
+}
+
+.log ol {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1px;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  padding: 3px 6px 4px;
+  list-style: none;
+}
+
+.log li {
+  color: #f0e8d2;
+  font-size: 12px;
+  line-height: 1.3;
+  text-shadow: 1px 1px 0 #000;
+  overflow-wrap: anywhere;
+}
+
+.log li[data-tone="exp"] { color: #ffe36a; }
+.log li[data-tone="loot"] { color: #8ee05a; }
+.log li[data-tone="bad"] { color: #ff6a4f; }
+.log li[data-tone="sys"] { color: #e9dfc4; }
+.log li[data-tone="none"] { color: #7d725c; font-style: italic; }
+
+/* ---------- console inferior: tábua de madeira escura com cantoneiras de ferro ----------
+   Referências de estilo (só estudo, nenhum arquivo copiado): Flare HUD (CC0, barras retangulares em moldura simples),
+   RPG GUI construction kit de Matjaž Lamut (CC-BY, madeira + ferro), Fantasy UI Borders da Kenney (CC0, molduras
+   modulares). Tudo aqui é desenhado em CSS para o PadaviumPT. */
+.dock {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  bottom: var(--pv-exp-h);
+  left: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.console {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  max-width: calc(100vw - 2 * var(--pv-hud-gap));
+  min-height: var(--pv-dock-h);
+  align-items: stretch;
+  gap: 10px;
+  padding: 8px 14px 7px;
+  border: 2px solid;
+  border-color: #8b8476 #24211d #161412 #6f695e;
+  border-bottom: 0;
+  background-color: #3b2716;
+  background-image:
+    /* emendas das tábuas (sulco escuro com a borda de cima clara) */
+    repeating-linear-gradient(180deg, transparent 0 29px, rgba(0, 0, 0, 0.75) 29px 31px, rgba(255, 214, 160, 0.13) 31px 32px),
+    /* madeira envelhecida: escurece a base sem apagar o veio */
+    linear-gradient(180deg, rgba(30, 16, 6, 0.28) 0%, rgba(14, 7, 2, 0.55) 100%),
+    var(--pv-wood),
+    linear-gradient(180deg, #8a5f33 0%, #6e4a26 50%, #4e3318 100%);
+  background-size: auto, auto, 1200px 110px, auto;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 1px 0 rgba(255, 226, 180, 0.18),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.55),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.45),
+    0 -6px 18px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+
+/* cantoneiras de ferro em L, com um cravo em cada */
+.corner {
+  position: absolute;
+  z-index: 2;
+  width: 20px;
+  height: 20px;
+  border: 0 solid #77716a;
+  pointer-events: none;
+}
+
+.corner::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: linear-gradient(135deg, #d8d2c4, #6a645a 60%, #2a2622);
+  box-shadow: 0 0 0 1px #000;
+}
+
+.corner[data-at="tl"] { top: -2px; left: -2px; border-width: 5px 0 0 5px; border-color: #9a9488 transparent transparent #8a8478; }
+.corner[data-at="tr"] { top: -2px; right: -2px; border-width: 5px 5px 0 0; border-color: #9a9488 #5c574f transparent transparent; }
+.corner[data-at="bl"] { bottom: 0; left: -2px; border-width: 0 0 5px 5px; border-color: transparent transparent #4a4640 #8a8478; }
+.corner[data-at="br"] { right: -2px; bottom: 0; border-width: 0 5px 5px 0; border-color: transparent #5c574f #4a4640 transparent; }
+.corner[data-at="tl"]::after { top: 2px; left: 2px; }
+.corner[data-at="tr"]::after { top: 2px; right: 2px; }
+.corner[data-at="bl"]::after { bottom: 2px; left: 2px; }
+.corner[data-at="br"]::after { right: 2px; bottom: 2px; }
+
+/* sulco entalhado entre as seções do console */
+.groove {
+  flex: none;
+  width: 3px;
+  margin: 2px 0;
+  border-left: 1px solid rgba(0, 0, 0, 0.75);
+  border-right: 1px solid rgba(255, 214, 160, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- barras de HP, MP e SP: calhas fundas com o líquido e marcas a cada 10% ---------- */
+.vitals {
+  display: grid;
+  width: 200px;
+  flex: none;
+  align-content: center;
+  gap: 4px;
+}
+
+.gauge {
+  position: relative;
+  height: 17px;
+  overflow: hidden;
+  border: 1px solid;
+  border-color: #070504 #6c665b #6c665b #070504;
+  background: linear-gradient(180deg, #050403, #15110c);
+  box-shadow: 0 0 0 1px #000, inset 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.gaugeFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  transition: width 0.2s linear;
+}
+
+/* brilho no alto do líquido */
+.gaugeFill::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  left: 1px;
+  height: 35%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.04));
+}
+
+.gauge_hp .gaugeFill { background: linear-gradient(180deg, #f2613f 0%, #c0240f 45%, #7d1005 80%, #4a0802 100%); }
+.gauge_mp .gaugeFill { background: linear-gradient(180deg, #5aa2f2 0%, #1d5cc8 45%, #0f3480 80%, #081c4a 100%); }
+.gauge_sp .gaugeFill { background: linear-gradient(180deg, #b8dc54 0%, #6fa522 45%, #3f6a10 80%, #223c06 100%); }
+
+/* marcas a cada 10% por cima do líquido */
+.gauge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.45) calc(10% - 1px) 10%);
+  pointer-events: none;
+}
+
+.gaugeText {
+  position: relative;
+  z-index: 1;
+  display: block;
+  color: #fff;
+  font: 700 10px/15px var(--pv-font-ui);
+  text-align: center;
+  white-space: nowrap;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+.gaugeText b { color: #f3e2b6; font-size: 9px; letter-spacing: 0.04em; }
+.gaugeText small { font-size: 9px; opacity: 0.85; }
+
+/* vida abaixo de 30%: a calha pisca em vermelho */
+.gaugeLow { animation: gauge-alarm 0.9s steps(2) infinite; }
+
+@keyframes gauge-alarm {
+  0% { box-shadow: 0 0 0 1px #000, 0 0 8px 2px rgba(255, 40, 10, 0.75), inset 0 2px 4px rgba(0, 0, 0, 0.9); }
+  100% { box-shadow: 0 0 0 1px #000, inset 0 2px 4px rgba(0, 0, 0, 0.9); }
+}
+
+/* ---------- barra de ações: casas quadradas encaixadas na madeira ---------- */
+.hotbar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hotbar::-webkit-scrollbar { display: none; }
+
+.fSlots {
+  display: flex;
+  gap: 4px;
+}
+
+/* casa: buraco quadrado com aro de ferro (escuro em cima, claro embaixo = afundado na tábua) */
+.slot {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid;
+  border-color: #1a1714 #7a7368 #8a8478 #23201c;
+  background: radial-gradient(ellipse at 50% 40%, #241a10 0%, #0d0906 75%);
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(0, 0, 0, 0.85), inset 0 3px 8px rgba(0, 0, 0, 0.8);
+  color: #f0d79a;
+  font: 700 12px/1 var(--pv-font-ui);
+  cursor: pointer;
+}
+
+button.slot:hover:not(:disabled) { border-color: #3a2a14 #d8b46a #e8c77c #3a2a14; color: #fff4cc; }
+button.slot:hover:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 220, 150, 0.1);
+  pointer-events: none;
+}
+button.slot:active:not(:disabled) { transform: translateY(1px); }
+button.slot:disabled { cursor: not-allowed; }
+button.slot:disabled > :not(kbd) { opacity: 0.4; filter: grayscale(1); }
+
+.slot :global(.pv-ico) { width: 22px; height: 22px; }
+
+/* tecla: plaquinha de ferro no canto de cima */
+.slot kbd {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  padding: 1px 3px 1px 2px;
+  border-right: 1px solid #000;
+  border-bottom: 1px solid #000;
+  background: linear-gradient(180deg, #5a554d, #2c2925);
+  color: #f3ead2;
+  font: 700 8px/1 var(--pv-font-ui);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.slot small {
+  position: absolute;
+  z-index: 3;
+  right: 2px;
+  bottom: 1px;
+  color: #8cc8ff;
+  font: 700 9px/1 var(--pv-font-ui);
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+.slot b {
+  position: absolute;
+  z-index: 3;
+  right: 2px;
+  bottom: 1px;
+  color: #fff;
+  font: 700 10px/1 var(--pv-font-ui);
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+/* ataque básico: casa maior com aro de bronze */
+.slotAttack {
+  width: 48px;
+  height: 48px;
+  border-color: #3a2410 #c99a52 #d8aa60 #4a2e12;
+  background: radial-gradient(ellipse at 50% 40%, #4a1c10 0%, #160805 80%);
+  color: #ffe0b0;
+}
+
+.slotEmpty {
+  cursor: default;
+  color: #5e5240;
+  background: linear-gradient(180deg, #0b0805, #15100a);
+}
+
+.slotEmpty :global(.pv-ico) { opacity: 0.45; }
+
+.skillGlyph {
+  color: #ffe6a6;
+  font: 700 15px/1 var(--pv-font-title);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.slotPotion :global(img),
+.slotPotion > span:first-child { width: 34px; height: 34px; }
+
+/* casa recebendo algo arrastado */
+.slot[data-drop="true"] {
+  border-color: #6a4a18 #ffe7a6 #ffe7a6 #6a4a18;
+  box-shadow: 0 0 0 1px #000, 0 0 8px 2px rgba(255, 216, 74, 0.55), inset 0 3px 8px rgba(0, 0, 0, 0.8);
+}
+
+button.slot[draggable="true"] { cursor: pointer; }
+button.slot[draggable="true"]:active { cursor: grabbing; }
+
+/* poção que acabou: fica na casa, apagada, até comprar mais */
+.slot[data-empty-stack="true"] > :global(img),
+.slot[data-empty-stack="true"] > span:first-child { opacity: 0.3; filter: grayscale(1); }
+
+/* recarga: uma cortina escura cobre a casa e vai descendo; a borda clara marca onde ela está */
+.cdSweep,
+.cdText {
+  position: absolute;
+  z-index: 2;
+  display: none;
+  pointer-events: none;
+}
+
+.cdSweep {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--cd, 0) * 100%);
+  border-top: 1px solid rgba(255, 226, 160, 0.55);
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.cdText {
+  inset: 0;
+  place-items: center;
+  color: #fff;
+  font: 700 11px/1 var(--pv-font-ui);
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+.hotbar[data-cooling="true"] .cdSweep { display: block; }
+.hotbar[data-cooling="true"] .cdText { display: grid; }
+.hotbar[data-cooling="true"] button.slot:disabled .cdSweep { display: none; }
+
+.hotbarDivider {
+  flex: none;
+  width: 3px;
+  height: 38px;
+  margin: 0 2px;
+  border-left: 1px solid rgba(0, 0, 0, 0.75);
+  border-right: 1px solid rgba(255, 214, 160, 0.12);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- menu e ouro, à direita ---------- */
+.side {
+  display: grid;
+  flex: none;
+  align-content: center;
+  gap: 5px;
+}
+
+.menu {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 3px;
+}
+
+/* botão de ferro batido, quadrado */
+.menuButton {
+  position: relative;
+  display: grid;
+  width: 30px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid;
+  border-color: #9a9488 #2a2622 #1a1714 #7a7468;
+  background: linear-gradient(180deg, #625d54 0%, #45413b 50%, #2e2b27 100%);
+  box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  color: #f0e4c4;
+  cursor: pointer;
+}
+
+.menuButton :global(.pv-ico) { width: 15px; height: 15px; }
+.menuButton:hover { background: linear-gradient(180deg, #7a7468 0%, #57524a 50%, #3a3631 100%); color: #fff; }
+.menuButton:active,
+.menuButton[aria-expanded="true"] { border-color: #1a1714 #7a7468 #9a9488 #2a2622; background: linear-gradient(180deg, #2e2b27, #4a4640); color: var(--pv-name); }
+
+.menuButton > span {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  color: #fff;
+  font: 700 8px/1 var(--pv-font-ui);
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+.gold {
+  padding: 2px 6px;
+  border: 1px solid;
+  border-color: #070504 #6c665b #6c665b #070504;
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--pv-name);
+  font: 700 11px/1.3 var(--pv-font-ui);
+  text-align: right;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.gold small { color: var(--pv-ink-2); font-size: 10px; font-weight: 400; }
+
+/* ---------- efeitos ativos (buffs e debuffs), embaixo do minimapa ---------- */
+.buffs {
+  position: absolute;
+  z-index: 7;
+  top: calc(var(--pv-hud-gap) + var(--pv-minimap) + 56px);
+  right: var(--pv-hud-gap);
+  display: flex;
+  width: calc(var(--pv-minimap) + 10px);
+  flex-flow: row-reverse wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buff {
+  display: grid;
+  width: 32px;
+  justify-items: center;
+  gap: 1px;
+  cursor: help;
+}
+
+.buffIcon {
+  position: relative;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid;
+  box-shadow: 0 0 0 1px #000, inset 0 0 6px rgba(0, 0, 0, 0.7);
+  color: #fbecc0;
+}
+
+.buffIcon :global(.pv-ico) { position: relative; z-index: 1; width: 18px; height: 18px; }
+
+/* parte do tempo que já passou escurece de cima para baixo */
+.buffIcon i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.buff[data-tone="buff"] .buffIcon {
+  border-color: #9fe878 #24500f #24500f #9fe878;
+  background: radial-gradient(circle at 50% 35%, #4a7a30, #142608 80%);
+}
+
+.buff[data-tone="debuff"] .buffIcon {
+  border-color: #ff9a7a #5a1408 #5a1408 #ff9a7a;
+  background: radial-gradient(circle at 50% 35%, #8a2e1a, #2a0805 80%);
+}
+
+.buff small {
+  color: #fff;
+  font: 700 10px/1 var(--pv-font-ui);
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+.buff[data-ending="true"] .buffIcon { animation: buff-ending 0.6s steps(1) infinite; }
+
+@keyframes buff-ending {
+  50% { filter: brightness(1.8); }
+}
+
+/* ---------- vida baixa: bordas vermelhas ---------- */
+.lowHpVignette {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(150, 0, 0, 0.55) 100%);
+  pointer-events: none;
+  transition: opacity 0.3s linear;
+}
+
+.lowHpVignette[data-on="true"] { opacity: 1; animation: pv-pulse 1.2s steps(3) infinite; }
+
+/* ---------- carregamento: arte do projeto e barra embaixo ---------- */
+.loadingVeil {
+  position: absolute;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 0 16px calc(var(--pv-exp-h) + 70px);
+  background: #000 url("/brand/prisonidle/backgrounds/gate-of-ash-960.jpg") center / cover no-repeat;
+}
+
+.loadingVeil::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.1) 40%, rgba(0, 0, 0, 0.85));
+}
+
+.loadingVeil > * { position: relative; }
+
+/* ---------- caixas de diálogo ---------- */
+.errorCard {
+  position: absolute;
+  z-index: 55;
+  top: 50%;
+  left: 50%;
+  width: min(360px, calc(100vw - 24px));
+  transform: translate(-50%, -50%);
+}
+
+.dialogBody {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  text-align: center;
+}
+
+.dialogBody strong { color: var(--pv-name); font-size: 13px; text-shadow: 1px 1px 0 #000; }
+.dialogBody span { color: var(--pv-ink-2); }
+
+.playerDown {
+  position: absolute;
+  z-index: 45;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(30, 0, 0, 0.35);
+  -webkit-backdrop-filter: grayscale(0.85);
+  backdrop-filter: grayscale(0.85);
+  animation: pv-fade-in 0.3s linear both;
+}
+
+.playerDownCard { width: min(330px, 100%); }
+.playerDownCard .dialogBody strong { color: #ff7a5c; }
+
+/* ---------- catálogo de skills (PWebSkillCatalogPanel) ---------- */
+.skillCatalog { display: grid; gap: 7px; padding: 10px 12px; color: var(--pv-ink); border: 1px solid #000; background: rgba(0, 0, 0, 0.4); }
+.skillCatalogHeader { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; }
+.skillCatalogHeader h2 { margin: 0; color: var(--pv-gold); font: 700 12px/1.2 var(--pv-font-title); font-variant: small-caps; }
+.skillCatalogHeader span,
+.skillCatalog p,
+.skillCatalog small { color: var(--pv-ink-2); font: 10px/1.4 ui-monospace, monospace; }
+.skillCatalog p { margin: 0; }
+.skillCatalog > label { display: grid; gap: 4px; color: var(--pv-gold); font-size: 10px; }
+.skillCatalog input { min-height: 24px; padding: 3px 6px; color: var(--pv-ink); border: 1px solid; border-color: #050302 #7a6040 #7a6040 #050302; background: #0b0805; font: inherit; font-size: 11px; }
+.skillCatalogList { display: grid; gap: 3px; max-height: 190px; overflow: auto; }
+.skillCatalogList article { display: grid; gap: 2px; padding: 5px 6px; border: 1px solid #000; background: rgba(0, 0, 0, 0.35); }
+.skillCatalogList article strong { color: var(--pv-ink); font: 700 10px/1.3 ui-monospace, monospace; }
+.skillCatalogList article span { color: var(--pv-gold); font: 10px/1.35 ui-monospace, monospace; }
+
+/* =========================================================
+   NOTEBOOK BAIXO, TELA MÉDIA E CELULAR
+   ========================================================= */
+@media (max-height: 700px) and (min-width: 761px) {
+  .log { height: 104px; }
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .log { width: 300px; height: 100px; }
+  .console { gap: 7px; padding: 8px 9px 7px; }
+  .vitals { width: 150px; }
+  .fSlots { gap: 3px; }
+  .slot { width: 40px; height: 40px; }
+  .slotAttack { width: 44px; height: 44px; }
+}
+
+@media (max-width: 900px) and (min-width: 761px) and (min-height: 501px) {
+  .vitals { width: 118px; }
+  .gaugeText small { display: none; }
+  .slot { width: 35px; height: 35px; }
+  .slotAttack { width: 39px; height: 39px; }
+  .slot :global(.pv-ico) { width: 18px; height: 18px; }
+  .slotPotion :global(img),
+  .slotPotion > span:first-child { width: 28px; height: 28px; }
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+  /* no celular o console ocupa a largura toda: barras à esquerda, ações à direita, menu e ouro em cima */
+  .console {
+    width: 100%;
+    max-width: none;
+    gap: 6px;
+    padding: 4px 6px 3px;
+    border-right: 0;
+    border-left: 0;
+  }
+
+  .corner,
+  .groove { display: none; }
+
+  .vitals { width: 108px; gap: 3px; }
+  .gauge { height: 14px; }
+  .gaugeText { font-size: 9px; line-height: 12px; }
+  .gaugeText b,
+  .gaugeText small { font-size: 8px; }
+
+  .hotbar { flex: 1; gap: 3px; }
+  .slot { width: 36px; height: 36px; }
+  .slotAttack { width: 38px; height: 38px; }
+  .slot :global(.pv-ico) { width: 18px; height: 18px; }
+  .slotPotion :global(img),
+  .slotPotion > span:first-child { width: 28px; height: 28px; }
+  .fSlots .slotEmpty { display: none; }
+  .fSlots { gap: 3px; }
+  .hotbarDivider { height: 28px; }
+
+  .side { position: static; }
+
+  .menu {
+    position: absolute;
+    right: 4px;
+    bottom: calc(100% + 4px);
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    padding: 2px;
+    border: 1px solid;
+    border-color: #070504 #6c665b #6c665b #070504;
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .menuButton { width: 30px; height: 28px; }
+  .menuButton :global(.pv-ico) { width: 14px; height: 14px; }
+
+  /* o ouro fica no fim do console (o menu é que sobe) */
+  .gold { font-size: 10px; padding: 1px 5px; }
+
+  .log {
+    bottom: calc(var(--pv-exp-h) + var(--pv-dock-h) + 6px);
+    width: min(calc(100vw - 218px), 300px);
+    height: 58px;
+    border-color: rgba(167, 132, 80, 0.35);
+    background: rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+
+  .logHead { display: none; }
+  .log li { font-size: 10px; }
+
+  .targetHud { min-width: 0; width: calc(100vw - 2 * var(--pv-minimap) - 40px); top: calc(var(--pv-hud-gap) + 50px); }
+  .buffs { top: calc(var(--pv-hud-gap) + var(--pv-minimap) + 50px); }
+  .buff { width: 26px; }
+  .buffIcon { width: 24px; height: 24px; }
+  .buffIcon :global(.pv-ico) { width: 14px; height: 14px; }
+  .targetPrompt { display: none; }
+  .hoverHint { top: calc(var(--pv-hud-gap) + 110px); }
+}
+
+@media (max-width: 760px) {
+  .targetHud { left: var(--pv-hud-gap); width: calc(100vw - var(--pv-minimap) - 3 * var(--pv-hud-gap) - 4px); transform: none; }
+}
+
+@media (max-height: 500px) and (min-width: 761px) {
+  /* celular deitado: cabe a barra inteira */
+  .fSlots .slotEmpty { display: grid; }
+  .targetHud { top: var(--pv-hud-gap); width: min(300px, calc(100vw - 2 * var(--pv-minimap) - 260px)); }
+  .log { width: 260px; }
+}

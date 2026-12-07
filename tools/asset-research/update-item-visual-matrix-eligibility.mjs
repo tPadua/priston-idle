@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const root = path.resolve(import.meta.dirname, '../..');
+const out = path.join(root, 'tools/asset-research/output');
+const matrixPath = path.join(out, 'item-global-visual-matrix.json');
+const preflight = JSON.parse(fs.readFileSync(path.join(out, 'item-mass-conversion-preflight.json'), 'utf8'));
+const byCode = new Map(preflight.dryRun.items.map(item => [item.code, item]));
+const matrix = JSON.parse(fs.readFileSync(matrixPath, 'utf8'));
+matrix.items = matrix.items.map(item => { const result = byCode.get(item.code); if (!result) return item; return { ...item, eligibility: { modelSource: result.failures.some(f => f.type.includes('MODEL')) ? 'MODEL_SOURCE_INCOMPLETE' : 'MODEL_SOURCE_COMPLETE', textureSource: result.failures.some(f => f.type === 'TEXTURE_RESOLUTION_FAIL') ? 'TEXTURE_SOURCE_INCOMPLETE' : 'TEXTURE_SOURCE_COMPLETE', iconSource: result.iconStatus, runtime3d: ['FULL_ITEM_VISUAL_COMPLETE','RUNTIME_3D_COMPLETE'].includes(result.status) ? 'RUNTIME_3D_COMPLETE' : 'RUNTIME_3D_LIMITED', fullItemVisual: result.status === 'FULL_ITEM_VISUAL_COMPLETE' ? 'FULL_ITEM_VISUAL_COMPLETE' : 'FULL_ITEM_PACKAGE_LIMITED', preflightStatus: result.status } }; });
+matrix.eligibility = { schemaVersion: 1, source: 'item-mass-conversion-preflight.json', visualSourceCompleteCount: matrix.items.filter(item => item.visualSourceStatus === 'VISUAL_SOURCE_COMPLETE').length, runtime3dCompleteCount: preflight.items.runtime3dComplete, fullItemVisualCompleteCount: preflight.items.fullItemVisualComplete, iconOnlyLimitations: preflight.items.iconOnlyLimitations };
+fs.writeFileSync(matrixPath, JSON.stringify(matrix, null, 2) + '\n');
+console.log(JSON.stringify(matrix.eligibility));

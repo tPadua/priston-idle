@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {loadCatalog,resolveSource} from '../export-monsters-v2.mjs';
+import {parseSmdV062} from '../../asset-research/smd-v062.mjs';
+import {parseMotionIndex} from '../../asset-research/convert-first-asset.mjs';
+import {makePoseSamples} from '../../asset-research/export-runtime-v2.mjs';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../..'),out=path.join(root,'tools/asset-research/output/pweb-monster-contract');
+const final=JSON.parse(fs.readFileSync(path.join(root,'tools/asset-research/output/runtime-v2-monster-batch/MONSTER_RUNTIME_V2_MANIFEST_FINAL.json'),'utf8'));
+const id='bin-client-char-monster-metalgolem-metalgolem',row=final.monsters.find(x=>x.id===id),entry=loadCatalog().entries.find(x=>x.candidateId===id),source=resolveSource(entry);
+const skeleton=parseSmdV062(source.skeleton),motions=parseMotionIndex(source.inx),samples=makePoseSamples(skeleton,motions,1),rotationFields=[0,1,2,4,5,6,8,9,10];let maxAbs=0,min=Infinity,max=-Infinity,where=null;
+for(const clip of samples)for(let s=0;s<clip.frames.length;s++)for(let b=0;b<clip.frames[s].matrices.length;b++)for(const f of rotationFields){const value=clip.frames[s].matrices[b][f];if(Math.abs(value)>maxAbs){maxAbs=Math.abs(value);where={clip:clip.clipId,sample:s,bone:skeleton.objects[b].name,field:f,value};}}
+const safeFloor=Math.floor(32767/maxAbs),safeNearest=Math.round(32767/maxAbs),publicAssets=JSON.parse(fs.readFileSync(path.join(out,'PWEB_GOLDEN_ASSETS.json'),'utf8')),pweb=publicAssets.models.find(x=>x.id==='metalgolem').model.json,bin=fs.readFileSync(path.join(out,publicAssets.models.find(x=>x.id==='metalgolem').bin.decodedFile));
+for(let o=pweb.vertexCount*pweb.vertexStride;o<bin.length;o+=2){const q=bin.readInt16LE(o);min=Math.min(min,q);max=Math.max(max,q);}
+const report={version:1,generatedAt:new Date().toISOString(),source:{id,status:row.status,blockers:row.blockers??row.blockedReasons??null,smd:row.source?.model?.path,smb:row.source?.skeleton?.path,inx:row.source?.inx?.path,bones:skeleton.objects.length,clips:samples.length,rotationCoefficientMaxAbs:maxAbs,coefficientLocation:where},publicPweb:{url:publicAssets.models.find(x=>x.id==='metalgolem').model.url,vertexCount:pweb.vertexCount,bones:pweb.bones,clips:Object.keys(pweb.clips).length,rotScale:pweb.rotScale,tScale:pweb.tScale,clipInt16Extrema:{minimum:min,maximum:max}},experiment:{existingV2RotScale:16384,existingScaleCoefficientBound:32767/16384,existingWouldExceed: maxAbs>32767/16384,safeIntegerScaleFloor:safeFloor,safeScaleNearest:safeNearest,publicRotScaleMatchesFloor:safeFloor===pweb.rotScale,publicRotScaleMatchesNearest:safeNearest===pweb.rotScale,clampingUsed:false},classification:'PWEB_UNKNOWN',conclusion:'PWeb does not use rotScale 16384 for this public Metalgolem; its observed rotScale is adaptive and the coefficients fit int16 at the public scale. This is a candidate explanation for the local int16 blocker, but no palette equivalence is claimed until re-encoding and frame-by-frame comparison pass.'};
+fs.writeFileSync(path.join(out,'METALGOLEM_PWEB_ENCODING.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));

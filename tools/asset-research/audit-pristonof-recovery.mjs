@@ -1,0 +1,51 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { parseSmdV062 } from './smd-v062.mjs';
+
+const root = path.resolve(import.meta.dirname, '../..');
+const client = path.join(root, 'PristonOF');
+const external1 = path.join(root, 'Priston Tale Brasil');
+const output = path.join(root, 'tools/asset-research/output/pristonof-recovery.json');
+const staging = path.join(root, 'tools/asset-research/incoming/external-client-recovery/pristonof/monsters');
+const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const rel = file => path.relative(client, file).replaceAll('\\', '/');
+const norm = value => value.replaceAll('\\', '/').toLowerCase();
+const files = [];
+function walk(dir) { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const file = path.join(dir, entry.name); if (entry.isDirectory()) walk(file); else files.push(file); } }
+walk(client);
+const index = files.map(file => ({ relativePath: rel(file), basename: path.basename(file), extension: path.extname(file).toLowerCase(), size: fs.statSync(file).size, normalizedPath: norm(rel(file)) }));
+const exact = source => index.filter(item => item.normalizedPath === norm(source));
+const basename = source => index.filter(item => item.basename.toLowerCase() === path.basename(source).toLowerCase());
+const findNamed = name => index.filter(item => item.basename.toLowerCase() === name.toLowerCase());
+const localFile = value => { const file = path.join(root, value); return fs.existsSync(file) ? file : null; };
+const extFile = value => { const file = path.join(external1, value); return fs.existsSync(file) ? file : null; };
+const candidate = name => { const hits = findNamed(name); return hits.length ? path.join(client, hits[0].relativePath) : null; };
+const hashRecord = file => file ? { path: path.relative(root, file).replaceAll('\\', '/'), size: fs.statSync(file).size, sha256: sha(file) } : null;
+const matrixFile = (name, localPath, externalPath) => { const p = candidate(name); return { file: name, local: hashRecord(localFile(localPath)), external1: hashRecord(extFile(externalPath)), pristonof: hashRecord(p) }; };
+const assassinFiles = [matrixFile('TfbE01.smd', 'bin/Client/char/tmABCD/TfbE01.smd', 'char/tmABCD/TfbE01.smd'), matrixFile('TfbE01.smb', 'bin/Client/char/tmABCD/TfbE01.smb', 'char/tmABCD/TfbE01.smb'), matrixFile('TfhE01.smd', 'bin/Client/char/tmABCD/TfhE01.smd', 'char/tmABCD/TfhE01.smd'), matrixFile('m1.smb', 'bin/Client/char/tmABCD/m1.smb', 'char/tmABCD/m1.smb'), matrixFile('M1Bip.inx', 'bin/Client/char/tmABCD/M1Bip.inx', 'char/tmABCD/M1Bip.inx')];
+const shamanFiles = ['MmbE01.smd', 'MmbE01.smb', 'MmhE01.smd', 'm3.smb', 'M3Bip.inx'].map(name => matrixFile(name, `bin/Client/char/tmABCD/${name}`, `char/tmABCD/${name}`));
+const externalHead = parseSmdV062(extFile('char/tmABCD/TfhE01.smd'));
+const ofHeadFile = candidate('TfhE01.smd');
+const ofHead = ofHeadFile ? parseSmdV062(ofHeadFile) : null;
+const headSummary = model => model ? { version: model.header.version, objectCount: model.objects.length, materials: model.materials.length, vertices: model.objects.reduce((n, o) => n + o.vertices.length, 0), faces: model.objects.reduce((n, o) => n + o.faces.length, 0), physiqueRefs: [...new Set(model.objects.flatMap(o => o.physique.perVertexReferences).filter(Boolean))] } : null;
+const missingHair = ['Bip01_Hair03', 'Bip01_Hair02', 'Bip01_Hair01'];
+const relatedBones = name => { const hits = files.filter(file => ['.smb', '.inx'].includes(path.extname(file).toLowerCase()) && (path.basename(file).toLowerCase().includes(name.toLowerCase()) || ['m1.smb', 'M1Bip.inx', 'TfbE01.smb'].includes(path.basename(file)))); return hits.map(file => { try { const parsed = parseSmdV062(file); return { path: rel(file), contains: parsed.objects.some(o => missingHair.includes(o.name)), objectCount: parsed.objects.length, names: parsed.objects.filter(o => missingHair.includes(o.name)).map(o => o.name) }; } catch (error) { return { path: rel(file), parseError: error.message }; } }); };
+const inxSummary = file => { if (!file) return null; const bytes = fs.readFileSync(file); const standardCount = bytes.length >= 61840 ? bytes.readUInt32LE(61836) : 0; return { ...hashRecord(file), layout: standardCount > 0 ? 'SMD_INX_120_OFFSET_396' : 'VARIANT_NOT_DECODED', standardMotionCount: standardCount || null }; };
+const issueManifest = JSON.parse(fs.readFileSync(path.join(root, 'tools/asset-research/output/monster-texture-issues.json'), 'utf8'));
+const previous = JSON.parse(fs.readFileSync(path.join(root, 'tools/asset-research/output/external-client-character-mob-recovery.json'), 'utf8'));
+const previousByPath = new Map(previous.monsterRecovery.flatMap(c => c.textureReferences.map(t => [t.expectedClientPath, t])));
+const refs = issueManifest.candidates.flatMap(c => c.textureReferences);
+const evaluated = refs.map(texture => { const hits = exact(texture.expectedClientPath), prior = previousByPath.get(texture.expectedClientPath), rows = hits.map(item => ({ ...item, sha256: sha(path.join(client, item.relativePath)), source: 'PristonOF' })); return { expectedClientPath: texture.expectedClientPath, occurrenceCount: 1, exactMatches: rows, basenameMatches: basename(texture.expectedClientPath).map(item => item.relativePath), classification: rows.length ? 'RECOVERED_EXACT_PRISTONOF' : 'NOT_FOUND', comparison: rows.length && prior?.externalExactMatches?.length ? (rows[0].sha256 === prior.externalExactMatches[0].sha256 ? 'SAME_AS_EXTERNAL1' : 'DIFFERENT_FROM_EXTERNAL1') : rows.length ? 'NEW_IN_PRISTONOF' : null }; });
+const staged = [];
+for (const item of evaluated.filter(item => item.exactMatches.length)) for (const match of item.exactMatches) { const source = path.join(client, match.relativePath), target = path.join(staging, match.relativePath); fs.mkdirSync(path.dirname(target), { recursive: true }); if (!fs.existsSync(target)) fs.copyFileSync(source, target); staged.push({ sourceClientPath: match.relativePath, stagingPath: path.relative(root, target).replaceAll('\\', '/'), expectedClientPath: item.expectedClientPath, sha256: sha(target), classification: item.comparison === 'SAME_AS_EXTERNAL1' ? 'MULTI_CLIENT_IDENTICAL_RECOVERY' : 'RECOVERED_EXACT_PRISTONOF' }); }
+const evil = evaluated.filter(item => item.expectedClientPath.includes('evilplant') || item.expectedClientPath.includes('evilmaple')).map(item => ({ expectedClientPath: item.expectedClientPath, pristonof: item.exactMatches.map(x => x.sha256), external1: previousByPath.get(item.expectedClientPath)?.externalExactMatches?.map(x => x.sha256) ?? [] }));
+const pristonofM1File = candidate('m1.smb');
+const pristonofM1Names = pristonofM1File ? new Set(parseSmdV062(pristonofM1File).objects.map(object => object.name)) : new Set();
+const pristonofBodySmb = candidate('TfbE01.smb');
+const pristonofBodySmbNames = pristonofBodySmb ? new Set(parseSmdV062(pristonofBodySmb).objects.map(object => object.name)) : new Set();
+const pristonofHeadRefs = ofHead ? [...new Set(ofHead.objects.flatMap(object => object.physique.perVertexReferences).filter(Boolean))] : [];
+const bodyResolved = pristonofHeadRefs.filter(ref => pristonofBodySmbNames.has(ref));
+const report = { schemaVersion: 1, generatedAt: new Date().toISOString(), sourceClient: 'PristonOF', readOnly: true, indexedFiles: index.length, priorityIndex: index.filter(item => /^(char|Effect)\//i.test(item.normalizedPath)), assassin: { files: assassinFiles, headExternal1: headSummary(externalHead), headPristonof: headSummary(ofHead), missingHairBones: missingHair, hairSearch: { local: missingHair.map(name => ({ name, found: false })), external1: missingHair.map(name => ({ name, found: false })), pristonof: missingHair.map(name => ({ name, found: relatedBones(name).some(row => row.contains), evidence: relatedBones(name) })) }, pristonofM1: pristonofM1File ? modelSummary(pristonofM1File) : null, pristonofBodySmb: pristonofBodySmb ? modelSummary(pristonofBodySmb) : null, pristonofM1Inx: inxSummary(candidate('M1Bip.inx')), physique: { resolvedAgainstM1: pristonofHeadRefs.filter(ref => pristonofM1Names.has(ref)).length, resolvedAgainstTfbE01Smb: bodyResolved.length, unresolvedAgainstM1: pristonofHeadRefs.filter(ref => !pristonofM1Names.has(ref)), unresolvedAgainstTfbE01Smb: pristonofHeadRefs.filter(ref => !pristonofBodySmbNames.has(ref)) }, classification: bodyResolved.length === pristonofHeadRefs.length ? 'COMPATIBLE_SKELETON_VARIANT' : ofHead && ofHead.objects.length === externalHead.objects.length ? 'SAME_INCOMPATIBLE_VARIANT' : 'ASSETS_NOT_FOUND' }, shaman: { files: shamanFiles, compatibility: 'NOT_RETESTED; local versions remain authoritative' }, monsters: { refsInvestigated: evaluated.length, exactRecoveries: evaluated.filter(item => item.exactMatches.length), newRecoveries: evaluated.filter(item => item.comparison === 'NEW_IN_PRISTONOF'), sameAsExternal1: evaluated.filter(item => item.comparison === 'SAME_AS_EXTERNAL1'), differentContent: evaluated.filter(item => item.comparison === 'DIFFERENT_FROM_EXTERNAL1'), stillMissing: evaluated.filter(item => !item.exactMatches.length), staged }, evilPlant: evil, policy: 'No bin/Client file was overwritten.' };
+function modelSummary(file) { try { const parsed = parseSmdV062(file); return { ...hashRecord(file), objectCount: parsed.objects.length, rotationKeys: parsed.objects.reduce((n, o) => n + o.rotationKeys.length, 0), positionKeys: parsed.objects.reduce((n, o) => n + o.positionKeys.length, 0), scaleKeys: parsed.objects.reduce((n, o) => n + o.transformKeyCounts.scale, 0) }; } catch (error) { return { ...hashRecord(file), parseError: error.message }; } }
+fs.mkdirSync(path.dirname(output), { recursive: true }); fs.writeFileSync(path.join(root, 'tools/asset-research/output/pristonof-index.json'), JSON.stringify({ sourceClient: 'PristonOF', readOnly: true, fileCount: index.length, priority: ['char', 'Effect'], files: report.priorityIndex }, null, 2) + '\n'); fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n'); console.log(JSON.stringify({ indexedFiles: report.indexedFiles, assassin: report.assassin.classification, monsterExactRecoveries: report.monsters.exactRecoveries.length, staged: report.monsters.staged.length }, null, 2));

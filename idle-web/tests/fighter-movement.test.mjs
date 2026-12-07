@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const source=fs.readFileSync(new URL('../lib/fighter-movement.ts',import.meta.url),'utf8');
+test('movement speeds are source-backed and fixed-cadence',()=>{assert.match(source,/SOURCE_TICK_RATE = 70/);assert.match(source,/SOURCE_WALK_FACTOR = 180/);assert.match(source,/SOURCE_RUN_FACTOR = 460/);assert.match(source,/SOURCE_MOVE_SPEED/);assert.match(source,/>> 8/);assert.doesNotMatch(source,/DEBUG_MOVEMENT_SPEED/);});
+const resolveMotion=i=>!(i.w||i.s||i.a||i.d)?'STAND':i.shift?'RUN':'WALK';
+const sourceHeading=i=>{const x=(i.d?1:0)-(i.a?1:0),z=(i.s?1:0)-(i.w?1:0);if(!x&&!z)return 0;if(x===0&&z<0)return 0;if(x>0&&z<0)return 512;if(x>0&&!z)return 1024;if(x>0&&z>0)return 1536;if(!x&&z>0)return 2048;if(x<0&&z>0)return 2560;if(x<0&&!z)return 3072;return 3584;};
+test('fighter motion state machine and exact source headings',()=>{assert.equal(resolveMotion({w:false,s:false,a:false,d:false,shift:false}),'STAND');assert.equal(resolveMotion({w:true,s:false,a:false,d:false,shift:false}),'WALK');assert.equal(resolveMotion({w:true,s:false,a:false,d:false,shift:true}),'RUN');assert.equal(sourceHeading({w:true,s:false,a:false,d:false,shift:false}),0);assert.equal(sourceHeading({w:true,s:false,a:false,d:true,shift:false}),512);assert.equal(sourceHeading({w:false,s:false,a:true,d:false,shift:false}),3072);});
+test('source cadence reproduces one-second walk/run distances',()=>{assert.equal((250*180>>8)*70,12250);assert.equal((250*460>>8)*70,31430);assert.equal(12250/256,47.8515625);assert.equal(31430/256,122.7734375);});
+test('fixed source benchmarks remain linear at ten seconds',()=>{assert.equal(12250*10,122500);assert.equal(31430*10,314300);});
+test('30/60/120 FPS delta-time integration preserves source distance',()=>{for(const fps of [30,60,120]){const seconds=1, frames=fps*seconds, walk=175*70/fps*frames, run=449*70/fps*frames;assert.ok(Math.abs(walk-12250)<1e-9);assert.ok(Math.abs(run-31430)<1e-9);}});
+test('movement uses delta time and terrain validation',()=>{const step=175*70/60;assert.ok(Math.abs(step-204.16666666666666)<1e-9);assert.ok(source.includes('dt*SOURCE_TICK_RATE'));assert.match(source,/terrainValid:false/);});

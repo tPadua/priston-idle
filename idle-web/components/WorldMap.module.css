@@ -1,0 +1,400 @@
+/* Mapa (tecla M): janela de couro com pergaminho dentro. */
+.window {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  width: min(900px, calc(100vw - 24px));
+  height: min(640px, calc(100dvh - 24px));
+  flex-direction: column;
+  transform: translate(-50%, -50%);
+}
+
+/* ---------------- pergaminho ---------------- */
+.parchment,
+.atlas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border: 2px solid;
+  border-color: #2a1b0a #a07c45 #a07c45 #2a1b0a;
+  background-color: var(--pv-parchment);
+  background-image:
+    radial-gradient(ellipse at center, rgba(255, 246, 220, 0.35) 0%, rgba(255, 246, 220, 0) 55%),
+    radial-gradient(ellipse at center, transparent 60%, rgba(70, 40, 10, 0.55) 100%),
+    var(--pv-grain),
+    linear-gradient(180deg, #d8c497, #bba273);
+  background-blend-mode: normal, normal, multiply, normal;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 28px rgba(80, 50, 15, 0.45);
+}
+
+/* ---------------- aba Região ---------------- */
+.regionWrap {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 176px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "map places" "bar bar";
+  gap: 6px 8px;
+  min-height: 0;
+  padding: 8px;
+}
+
+.regionWrap > .parchment { grid-area: map; }
+.regionWrap > .regionBar { grid-area: bar; }
+
+/* lista "Nesta região": NPCs com a casa da quadrícula; passar o mouse acende o NPC no mapa */
+.places {
+  display: flex;
+  grid-area: places;
+  min-height: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid;
+  border-color: #050302 #6d5534 #6d5534 #050302;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.placesTitle {
+  margin: 0;
+  padding: 2px 6px;
+  border: 1px solid #000;
+  background: linear-gradient(180deg, #3a2c19, #241a0f);
+  color: var(--pv-gold);
+  font: 700 12px/1.3 var(--pv-font-title);
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.placesEmpty { margin: 0; color: var(--pv-ink-3); font-size: 11px; }
+
+.placesList {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.placesList button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 214, 140, 0.07);
+  background: none;
+  color: var(--pv-ink);
+  font: 11px/1.3 var(--pv-font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.placesList button:hover,
+.placesList button[data-lit="true"] { background: rgba(255, 214, 140, 0.1); color: var(--pv-name); }
+
+.placesList i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid #000;
+  background: #ffd84a;
+  transform: rotate(45deg);
+}
+
+.placesList span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.placesList small { color: var(--pv-ink-3); font: 700 10px/1 var(--pv-font-ui); }
+
+.placesFacts {
+  display: grid;
+  margin: 0;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 214, 140, 0.12);
+}
+
+.placesFacts > div { display: flex; justify-content: space-between; font-size: 11px; }
+.placesFacts dt { color: var(--pv-ink-3); }
+.placesFacts dd { margin: 0; color: var(--pv-ink); font-weight: 700; }
+
+.regionCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.hoverTip {
+  position: absolute;
+  z-index: 2;
+  padding: 2px 5px;
+  border: 1px solid #000;
+  background: rgba(20, 14, 8, 0.88);
+  color: #f3e3b6;
+  font: 700 10px/1.2 var(--pv-font-ui);
+  white-space: nowrap;
+  transform: translate(12px, 10px);
+  pointer-events: none;
+}
+
+.compass {
+  position: absolute;
+  right: 26px;
+  bottom: 26px;
+  display: grid;
+  width: 52px;
+  height: 64px;
+  justify-items: center;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.compass svg { width: 52px; height: 52px; }
+.compass b { color: #4a3214; font: 700 11px/1 var(--pv-font-title); }
+
+.regionBar {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--pv-ink-2);
+  font-size: 11px;
+}
+
+.legend i {
+  display: inline-grid;
+  width: 9px;
+  height: 9px;
+  margin-left: 6px;
+  place-items: center;
+  border: 1px solid #000;
+}
+
+.legend i:first-child { margin-left: 0; }
+.keyPlayer { background: #fff6d0; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); border: 0 !important; width: 10px !important; height: 11px !important; }
+.keyNpc { background: #ffd84a; transform: rotate(45deg) scale(0.85); }
+.keyMob { background: #c41a10; border-radius: 50%; }
+.keyGoal { border: 0 !important; color: #ff3a20; font: 700 13px/1 var(--pv-font-ui); font-style: normal; text-shadow: 1px 1px 0 #000; }
+
+.hint {
+  flex: 1;
+  color: var(--pv-ink-3);
+  font-size: 11px;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pv-ink);
+  font: 700 11px/1 var(--pv-font-ui);
+}
+
+.zoom > span { min-width: 22px; text-align: center; }
+.zoom button { width: 22px; padding: 0; }
+
+/* ---------------- aba Mundo ---------------- */
+.atlasWrap {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px;
+}
+
+/* o pergaminho do atlas mantém a proporção 5:3 do desenho (nós e SVG usam as mesmas coordenadas) */
+.atlasStage {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  container-type: size;
+}
+
+.atlas {
+  flex: none;
+  width: min(100cqw, 100cqh * 5 / 3);
+  aspect-ratio: 5 / 3;
+  overflow: hidden;
+}
+
+.routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.atlasTitle {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  padding: 3px 14px 4px;
+  border-top: 1px solid #4a3214;
+  border-bottom: 1px solid #4a3214;
+  color: #4a3214;
+  font: 700 italic 18px/1 var(--pv-font-title);
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(255, 245, 215, 0.6);
+  pointer-events: none;
+}
+
+.routeLabel {
+  position: absolute;
+  color: #6b4c22;
+  font: italic 12px/1 var(--pv-font-title);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* regiões: medalhas redondas. Visitada = miniatura do terreno num aro de bronze; inexplorada = esboço a tinta. */
+.node {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -27px);
+  cursor: pointer;
+}
+
+.nodeArt {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border: 1.5px dashed #4a3214;
+  border-radius: 50%;
+  /* opaco: a estrada termina na borda da medalha */
+  background: radial-gradient(circle at 50% 40%, #e2cfa2, #c9b081) center / cover no-repeat;
+  box-shadow: 0 0 0 3px rgba(233, 216, 174, 0.55);
+  color: #4a3214;
+}
+
+.nodeArt svg { width: 30px; height: 26px; opacity: 0.85; }
+
+.node[data-seen="true"] .nodeArt {
+  border: 3px solid;
+  border-color: #e0bd74 #6b4a16 #573a0e #c9a463;
+  box-shadow: 0 0 0 1px #000, 0 3px 6px rgba(40, 20, 0, 0.55), inset 0 0 6px rgba(0, 0, 0, 0.6);
+}
+
+.node[data-town="true"] { transform: translate(-50%, -34px); }
+.node[data-town="true"] .nodeArt { width: 68px; height: 68px; }
+.node[data-town="true"][data-seen="true"] .nodeArt { border-color: #ffe7a6 #6b4a16 #573a0e #e8c77c; }
+.node:hover .nodeArt { filter: brightness(1.12); }
+.node[data-selected="true"] .nodeArt { outline: 2px dashed #a3281a; outline-offset: 3px; }
+
+.nodeName {
+  max-width: 130px;
+  color: #3a250c;
+  font: 700 12px/1.15 var(--pv-font-title);
+  text-align: center;
+  text-shadow: 0 0 3px #e9d8ae, 0 0 2px #e9d8ae, 0 0 1px #e9d8ae;
+}
+
+.node[data-current="true"] .nodeName { color: #8e1d10; }
+
+/* alfinete vermelho "você está aqui" */
+.here {
+  position: absolute;
+  top: -14px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #000;
+  border-radius: 50% 50% 50% 0;
+  background: radial-gradient(circle at 40% 35%, #ffb59a 0 15%, #d8321c 45%, #6a0c04 100%);
+  transform: rotate(-45deg);
+  animation: atlas-pin 1.2s ease-in-out infinite;
+}
+
+@keyframes atlas-pin {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+.infoArt {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid;
+  border-color: #c9a463 #4b3417 #3a2810 #b08c4f;
+  background: #2a2116 center / cover no-repeat;
+  box-shadow: 0 0 0 1px #000;
+  filter: sepia(0.35);
+}
+
+.atlasInfo {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid;
+  border-color: #050302 #6d5534 #6d5534 #050302;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.infoName {
+  color: var(--pv-name);
+  font: 700 15px/1.2 var(--pv-font-title);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.infoMeta { color: var(--pv-ink-2); font-size: 11px; }
+
+.infoState {
+  justify-self: start;
+  padding: 2px 6px;
+  border: 1px solid #000;
+  font: 700 11px/1.3 var(--pv-font-ui);
+}
+
+.infoState[data-state="here"] { background: #5e170f; color: #ffd7c4; }
+.infoState[data-state="seen"] { background: #2c3d16; color: #c8f29a; }
+.infoState[data-state="fog"] { background: #1d1a15; color: var(--pv-ink-3); }
+
+.infoNote { color: var(--pv-ink-3); font-size: 10px; line-height: 1.4; }
+
+@media (max-width: 760px), (max-height: 500px) {
+  .window {
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: calc(100dvh - var(--pv-exp-h, 11px));
+    transform: none;
+    translate: none !important;
+  }
+
+  .atlasWrap { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .nodeArt { width: 36px; height: 36px; }
+  .nodeArt svg { width: 22px; height: 19px; }
+  .node[data-seen="true"] .nodeArt { border-width: 2px; }
+  .node[data-town="true"] .nodeArt { width: 46px; height: 46px; }
+  .node { transform: translate(-50%, -18px); }
+  .node[data-town="true"] { transform: translate(-50%, -23px); }
+  .nodeName { max-width: 80px; font-size: 9px; }
+  .infoArt { display: none; }
+  .regionWrap { grid-template-columns: 1fr; grid-template-areas: "map" "bar"; }
+  .places { display: none; }
+  .routeLabel, .atlasTitle { display: none; }
+  .hint { display: none; }
+  .compass { display: none; }
+}

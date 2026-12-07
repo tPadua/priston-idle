@@ -1,0 +1,2 @@
+import data from '../../game-data/classes.json';
+export default function Page(){return <><h1>Classes ({data.length})</h1><div className="cards">{data.map(c=><article className="card" key={c.id}><h2>{c.name}</h2><p>ID: <code>{c.id}</code></p><p>{c.confidence}</p><p>Face: <code>{c.faceModel?.path??'UNRESOLVED'}</code></p><small>Sources: {c.sourceReferences.map(s=>s.path+(s.line?':'+s.line:'')).join(', ')}</small></article>)}</div></>}

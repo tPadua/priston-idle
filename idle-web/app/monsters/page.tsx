@@ -1,0 +1,1 @@
+import data from '../../game-data/monsters.json';import MonsterTable from '../../components/MonsterTable';import type {Monster} from '../../types/game';export default function Page(){return <><h1>Monsters ({data.length} configurations)</h1><MonsterTable data={data as Monster[]}/></>}

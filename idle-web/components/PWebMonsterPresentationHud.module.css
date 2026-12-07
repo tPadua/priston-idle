@@ -1,0 +1,20 @@
+.panel {
+  display: grid;
+  gap: .45rem;
+  min-width: 15rem;
+  padding: .8rem 1rem;
+  color: #e8e0ca;
+  border: 1px solid rgba(197, 168, 111, .58);
+  background: linear-gradient(180deg, rgba(31, 25, 18, .96), rgba(13, 15, 17, .94));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 236, 182, .06);
+  font: 600 .9rem/1.2 Arial, sans-serif;
+}
+
+.heading, .readout {display: flex; align-items: center; justify-content: space-between; gap: 1rem;}
+.name {overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f3e8ca;}
+.level {color: #c8b780; font-size: .78rem; white-space: nowrap;}
+.health {display: grid; gap: .35rem;}
+.track {height: .52rem; overflow: hidden; border: 1px solid #21170e; background: #100d0c; box-shadow: inset 0 1px 3px #000;}
+.fill {display: block; height: 100%; background: linear-gradient(90deg, #962c1d, #d78c38); transition: width 140ms linear;}
+.readout {color: #d5cdbb; font-size: .75rem; font-weight: 500;}
+.unknown {color: #a9a394; font-size: .7rem;}

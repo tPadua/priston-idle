@@ -1,0 +1,43 @@
+{
+  "name": "priston-idle-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "data:generate": "node ../tools/priston-data/generate.mjs",
+    "data:validate": "node ../tools/priston-data/validate.mjs",
+    "asset:convert": "node ../tools/asset-research/convert-first-asset.mjs",
+    "menu:build-scenes": "node ../tools/asset-research/build-menu-3d-scenes.mjs",
+    "menu:build-head-variants": "node ../tools/asset-research/build-menu-head-variants.mjs",
+    "asset:sweep": "node ../tools/asset-research/sweep-monster-production.mjs",
+    "monster:catalog": "node ../tools/asset-research/build-monster-master-catalog.mjs",
+    "monster:slab-pose-audit": "node tools/asset-research/audit-slab-monster-poses.mjs",
+    "monster:texture-audit": "node ../tools/asset-research/audit-monster-texture-issues.mjs",
+    "monster:motion-audit": "node ../tools/asset-research/audit-monster-motions.mjs",
+    "item:durability-audit": "node tools/asset-research/audit-item-durability-gaps.mjs",
+    "item:import-beta-icons": "node ../tools/asset-research/import-beta-item-icons.mjs",
+    "item:reconcile-sources": "node ../tools/asset-research/reconcile-pweb-original-items.mjs",
+    "character:audit": "node ../tools/asset-research/audit-playable-characters.mjs",
+    "character:runtime-audit": "node ../tools/asset-research/audit-playable-character-runtime.mjs",
+    "map:audit": "node ../tools/asset-research/audit-map-master.mjs && node ../tools/asset-research/export-map-stages.mjs",
+    "maps:validate-external-textures": "node ../tools/asset-research/validate-external-map-assets.mjs",
+    "maps:import-external-textures": "node ../tools/asset-research/import-external-map-assets.mjs",
+    "test": "node --test --test-concurrency=4 tests/*.test.mjs",
+    "test:playtest-ready": "node tools/pre-playtest-readiness.mjs",
+    "build": "next build",
+    "dev": "next dev"
+  },
+  "dependencies": {
+    "next": "16.3.5",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "^0.186.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.186.0",
+    "playwright": "1.65.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,527 @@
+/* Portão do PadaviumPT: entrada, seleção e as peças do HUD que dependem do personagem (retrato, EXP, ficha). */
+
+.gate {
+  position: relative;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+/* ---------------- tela de entrada ---------------- */
+.sceneLogin {
+  background: #000 url("/brand/prisonidle/backgrounds/gate-of-ash.jpg") center 30% / cover no-repeat;
+}
+
+/* escurece bordas e base, como a moldura de um cliente antigo */
+.sceneLogin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 42%, transparent 40%, rgba(0, 0, 0, 0.72) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, transparent 25%, transparent 55%, rgba(0, 0, 0, 0.85) 100%);
+}
+
+.loginLayout {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 28px 12px 64px;
+  transition: opacity 0.4s linear;
+}
+
+.loginLayout[data-leaving="true"] { opacity: 0.25; }
+
+.logo {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.logoSigil {
+  width: 58px;
+  height: auto;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 2px 3px #000);
+}
+
+.logoTitle {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font: 700 clamp(44px, 7vw, 76px)/1 var(--pv-font-title);
+  letter-spacing: 0.01em;
+}
+
+.logoTitle em {
+  margin-top: 0.12em;
+  font-size: 0.48em;
+  font-style: normal;
+  letter-spacing: 0.08em;
+}
+
+.logoSub {
+  margin: 4px 0 0;
+  color: #dcc48c;
+  font: 700 13px/1 var(--pv-font-title);
+  font-variant: small-caps;
+  letter-spacing: 0.24em;
+  text-shadow: 1px 1px 0 #000, 0 0 6px #000;
+}
+
+.authWrap {
+  display: flex;
+  justify-content: center;
+}
+
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  animation: pv-fade-in 0.15s linear both;
+}
+
+.welcomeBox { width: min(300px, calc(100vw - 24px)); }
+
+.welcomeBody {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px 14px;
+  color: var(--pv-ink-2);
+  font-size: 12px;
+}
+
+.welcomeBody p { margin: 0; }
+.welcomeBody strong { color: var(--pv-name); }
+.welcomeBar { margin-top: 4px; height: 11px; }
+.welcomeBar > i { width: 0; animation: gate-load 1.4s steps(14) forwards; }
+
+@keyframes gate-load {
+  to { width: 100%; }
+}
+
+.loginFooter {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex !important;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px !important;
+  color: #a8987a;
+  font: 11px/1.3 var(--pv-font-ui);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.sceneHall { background: #000; }
+
+/* ---------------- mundo ---------------- */
+.worldWrap {
+  position: relative;
+  min-height: 100dvh;
+}
+
+/* retrato do personagem (canto superior esquerdo) */
+.plate {
+  position: fixed;
+  top: var(--pv-hud-gap);
+  left: var(--pv-hud-gap);
+  z-index: 30;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 5px 10px 5px 5px;
+  border: 1px solid;
+  border-color: var(--pv-bronze) var(--pv-bronze-lo) var(--pv-bronze-lo) var(--pv-bronze);
+  background: linear-gradient(90deg, rgba(20, 14, 9, 0.92), rgba(20, 14, 9, 0.7));
+  box-shadow: 0 0 0 1px #000, 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.portrait {
+  position: relative;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 2px solid;
+  border-color: var(--pv-bronze-hi) var(--pv-bronze-lo) var(--pv-bronze-lo) var(--pv-bronze);
+  background:
+    radial-gradient(circle at 50% 35%, rgba(255, 210, 140, 0.25), transparent 65%),
+    linear-gradient(180deg, #4a2a1c, #1d0f09);
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+  color: #f3d58a;
+  cursor: pointer;
+}
+
+.portrait :global(.pv-ico) { width: 30px; height: 30px; }
+.portrait:hover { color: #fff1c4; }
+.portrait[aria-expanded="true"] { border-color: var(--pv-bronze-lo) var(--pv-bronze-hi) var(--pv-bronze-hi) var(--pv-bronze-lo); }
+
+.badgeDot {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  padding: 1px 3px;
+  border: 1px solid #000;
+  background: #c62a17;
+  color: #fff;
+  font: 700 10px/1 var(--pv-font-ui);
+  text-shadow: 1px 1px 0 #000;
+  animation: pv-blink 1s steps(1) infinite;
+}
+
+.plateId {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+
+.plateLine {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.levelBadge {
+  color: #fff;
+  font: 700 11px/1 var(--pv-font-ui);
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+.plateName {
+  overflow: hidden;
+  max-width: 150px;
+  color: var(--pv-name);
+  font: 700 13px/1.1 var(--pv-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.plateClass {
+  color: var(--pv-ink-2);
+  font-size: 11px;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.plateActions {
+  display: flex;
+  gap: 4px;
+  margin-top: 1px;
+}
+
+/* faixa de EXP: a base inteira da tela, com marcas a cada 10% */
+.expStrip {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 31;
+  height: var(--pv-exp-h);
+  overflow: hidden;
+  border-top: 1px solid var(--pv-bronze-mid);
+  background: linear-gradient(180deg, #050302, #17100a);
+}
+
+.expFill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--pv-xp-fill);
+  transition: width 0.3s linear;
+}
+
+.expTicks {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.85) calc(10% - 1px) 10%);
+}
+
+.expText {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 700 9px/1 var(--pv-font-ui);
+  letter-spacing: 0.04em;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+/* aviso do sistema: texto no meio da tela, sem caixa */
+.toast {
+  position: fixed;
+  top: 21%;
+  left: 50%;
+  z-index: 60;
+  width: max-content;
+  max-width: min(640px, calc(100vw - 24px));
+  color: #fff;
+  font: 700 15px/1.3 var(--pv-font-ui);
+  text-align: center;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 0 6px #000;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: gate-toast 5s linear forwards;
+}
+
+.toast[data-tone="good"] { color: #ffe36a; }
+.toast[data-tone="danger"] { color: #ff6a4f; }
+.toast[data-tone="info"] { color: #f2ead2; }
+
+@keyframes gate-toast {
+  0% { opacity: 0; transform: translate(-50%, 6px); }
+  5% { opacity: 1; transform: translate(-50%, 0); }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ficha do personagem: janela arrastável */
+.sheet {
+  position: fixed;
+  top: calc(var(--pv-hud-gap) + 74px);
+  left: var(--pv-hud-gap);
+  z-index: 40;
+  display: flex;
+  width: 330px;
+  max-height: calc(100dvh - var(--pv-hud-gap) - 74px - var(--pv-dock-h) - var(--pv-exp-h) - 20px);
+  flex-direction: column;
+}
+
+.sheetBody {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px 10px;
+}
+
+.sheetSection {
+  display: grid;
+  gap: 5px;
+}
+
+.sheetSection h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border: 1px solid #000;
+  background: linear-gradient(180deg, #3a2c19, #241a0f);
+  color: var(--pv-gold);
+  font: 700 12px/1.2 var(--pv-font-title);
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.pointsTag {
+  margin-left: auto;
+  color: var(--pv-good);
+  font: 700 11px/1 var(--pv-font-ui);
+  font-variant: normal;
+  letter-spacing: 0;
+}
+
+.pointsTag[data-empty="true"] { color: var(--pv-ink-3); }
+
+.statGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border: 1px solid;
+  border-color: #050302 #5d4729 #5d4729 #050302;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.statGrid > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 7px;
+  border-bottom: 1px solid rgba(255, 214, 140, 0.06);
+}
+
+.statGrid > div:nth-child(odd) { border-right: 1px solid rgba(255, 214, 140, 0.06); }
+.statGrid dt { color: var(--pv-ink-2); }
+.statGrid dd { margin: 0; color: #fff; font-weight: 700; }
+.statGrid [data-tone="hp"] dd { color: #ff7d66; }
+.statGrid [data-tone="mp"] dd { color: #7eb6ff; }
+.statGrid [data-tone="sp"] dd { color: #f2c441; }
+.statGrid [data-tone="gold"] dd { color: var(--pv-name); }
+
+.sheetNote {
+  margin: 0;
+  color: var(--pv-ink-3);
+  font-size: 11px;
+}
+
+.attrList {
+  display: grid;
+  margin: 0;
+  list-style: none;
+  border: 1px solid;
+  border-color: #050302 #5d4729 #5d4729 #050302;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.attrList li {
+  display: grid;
+  grid-template-columns: 1fr 44px 24px;
+  align-items: center;
+  min-height: 24px;
+  padding: 1px 6px;
+  border-bottom: 1px solid rgba(255, 214, 140, 0.06);
+}
+
+.attrList li:last-child { border-bottom: 0; }
+.attrList span { color: var(--pv-ink-2); }
+.attrList strong { color: #fff; text-align: right; }
+.attrList button { justify-self: end; }
+.attrList :global(.pv-ico) { width: 11px; height: 11px; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 2px 6px;
+  border: 1px solid #5d4729;
+  background: rgba(0, 0, 0, 0.45);
+  color: #f0a64e;
+  font-size: 11px;
+}
+
+.rowList {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  list-style: none;
+}
+
+.rowList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid #000;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.rowList li[data-locked="true"] { opacity: 0.5; }
+/* skill aprendida: arrastável para a barra F1–F8 (faixa dourada à esquerda) */
+.rowList li[data-draggable="true"] { cursor: grab; box-shadow: inset 3px 0 0 rgba(255, 216, 74, 0.45); }
+.rowList li[data-draggable="true"]:active { cursor: grabbing; }
+.rowList li > div:first-child { display: grid; gap: 1px; min-width: 0; }
+.rowList strong { overflow: hidden; color: var(--pv-ink); text-overflow: ellipsis; white-space: nowrap; }
+.rowList small { color: var(--pv-ink-3); font-size: 10px; }
+
+.pips {
+  display: flex;
+  gap: 2px;
+}
+
+.pips i {
+  width: 5px;
+  height: 9px;
+  border: 1px solid #000;
+  background: #241a10;
+}
+
+.pips i[data-on="true"] { background: linear-gradient(180deg, #ffe48a, #c48d14); }
+
+.npcGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sheetLast {
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid #000;
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--pv-ink-2);
+  font-size: 11px;
+}
+
+/* abas da ficha (Status / Skills / Missões) e o rodapé fixo com o botão de voltar */
+.sheetTabs { border-bottom: 1px solid var(--pv-bronze-lo, #3a2810); }
+
+.tabDot {
+  margin-left: 4px;
+  color: var(--pv-good);
+  font: 700 10px/1 var(--pv-font-ui);
+}
+
+.sheetFooter {
+  display: grid !important;
+  gap: 6px;
+  padding: 6px 10px 8px !important;
+  border-top: 1px solid #000 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 214, 140, 0.1);
+}
+
+/* ---------------- telas pequenas ---------------- */
+@media (max-width: 760px), (max-height: 500px) {
+  .plate { gap: 6px; padding: 3px 6px 3px 3px; }
+  .portrait { width: 38px; height: 38px; }
+  .portrait :global(.pv-ico) { width: 22px; height: 22px; }
+  .plateClass { display: none; }
+  .plateName { max-width: 96px; font-size: 12px; }
+
+  .sheet {
+    top: auto;
+    right: 0;
+    bottom: calc(var(--pv-exp-h) + var(--pv-dock-h));
+    left: 0;
+    width: auto;
+    max-height: min(62dvh, calc(100dvh - 60px));
+    translate: none !important;
+  }
+
+  .toast { top: 16%; font-size: 13px; }
+}
+
+@media (max-width: 760px) {
+  .logoSigil { width: 44px; }
+  .logoSub { font-size: 11px; letter-spacing: 0.16em; }
+  .loginLayout { gap: 18px; padding-bottom: 54px; }
+}
+
+@media (max-height: 560px) {
+  .loginLayout { justify-content: flex-start; gap: 10px; padding-top: 12px; }
+  .logoSigil { display: none; }
+  .logoTitle { font-size: 40px; }
+}
+
+.skillRows li > div:first-child { grid-row:1; grid-column:1; }
+.skillRows .pips { grid-row:2; grid-column:1 / -1; }
+.skillRows li > button { grid-row:1; grid-column:2; }
+.skillRows li > button:last-child { grid-column:3; }

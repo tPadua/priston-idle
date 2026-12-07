@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "components/PWebMonsterContactSheetLab.tsx",
+    "components/PWebMonsterPresentationLab.tsx",
+    "components/PWebReviewQueue.tsx",
+    "app/lab/pweb-monster-contact-sheet/page.tsx",
+    "lib/playable-v01/monster-manual-review-catalog.ts"
+  ],
+  "exclude": ["node_modules"]
+}

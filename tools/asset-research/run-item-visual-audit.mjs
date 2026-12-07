@@ -1,0 +1,62 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { root, norm } from '../priston-data/core.mjs';
+import { parseSmdV062 } from './smd-v062.mjs';
+import { writeStaticGlb, validateGlb } from './gltf-writer.mjs';
+import { decodeTextureA8 } from './texture-a8.mjs';
+
+const out = path.join(root, 'tools/asset-research/output');
+const catalogPath = path.join(out, 'item-master-catalog.json');
+const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+const sampleCodes = ['WA108', 'DA118', 'DS101', 'OA101', 'PL101'];
+const clientRoot = path.join(root, 'bin/Client');
+const walk = directory => fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => { const full = path.join(directory, entry.name); return entry.isDirectory() ? walk(full) : [full]; });
+const physicalFiles = walk(clientRoot);
+const byNormalized = new Map(physicalFiles.map(file => [norm(path.relative(root, file)).toLowerCase(), file]));
+const findExact = relative => byNormalized.get(norm(relative).toLowerCase()) ?? null;
+const findStemVariant = relative => { const ext = path.extname(relative).toLowerCase(); const stem = norm(relative).slice(0, -ext.length).toLowerCase(); return physicalFiles.filter(file => { const rel = norm(path.relative(root, file)).toLowerCase(); return rel.slice(0, -(path.extname(rel).length)) === stem && path.extname(rel).toLowerCase() !== ext; }); };
+const dimensions = file => { try { const bytes = fs.readFileSync(file), ext = path.extname(file).toLowerCase(), magic = bytes.subarray(0, 2).toString('ascii'); if ((ext === '.bmp' || magic === 'A8') && bytes.length >= 54) return { width: bytes.readInt32LE(18), height: Math.abs(bytes.readInt32LE(22)), bitDepth: bytes.readUInt16LE(28), alpha: bytes.readUInt16LE(28) === 32 ? 'source-alpha' : 'opaque' }; if (ext === '.tga' && bytes.length >= 18) { const header = Buffer.from(bytes.subarray(0, 18)); if (magic === 'G8') for (let index = 0; index < 18; index++) header[index] = (header[index] - index * index) & 255; return { width: header.readUInt16LE(12), height: header.readUInt16LE(14), bitDepth: header[16], alpha: header[16] === 32 ? 'source-alpha' : 'opaque' }; } } catch {} return null; };
+const sha = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const sampleRecords = sampleCodes.map(code => catalog.records.find(record => record.code === code)).filter(Boolean);
+const modelRefs = [...new Set(catalog.records.flatMap(record => record.modelRefs.map(ref => ref.path)))];
+const physicalModelAudit = modelRefs.map(sourcePath => { const exact = findExact(sourcePath), variants = findStemVariant(sourcePath), physical = exact ?? variants.find(file => ['.smd', '.ase'].includes(path.extname(file).toLowerCase())) ?? null; let parsed = null, parseError = null; if (physical && path.extname(physical).toLowerCase() === '.smd') try { parsed = parseSmdV062(physical); } catch (error) { parseError = error.message; } return { sourcePath: norm(sourcePath), requestedExtension: path.extname(sourcePath).toLowerCase(), exactPath: exact ? norm(path.relative(root, exact)) : null, physicalPath: physical ? norm(path.relative(root, physical)) : null, physicalExtension: physical ? path.extname(physical).toLowerCase() : null, status: exact ? 'PRESENT_EXACT' : physical ? 'PRESENT_EXTENSION_VARIANT' : 'MISSING', fileSize: physical ? fs.statSync(physical).size : null, sha256: physical ? sha(physical) : null, parser: parsed ? { status: 'PARSED_SMD_V062', objectCount: parsed.objects.length, vertexCount: parsed.objects.reduce((n, object) => n + object.vertexCount, 0), faceCount: parsed.objects.reduce((n, object) => n + object.faceCount, 0), materialCount: parsed.materials.length, textures: parsed.textures, uv: { semantics: 'per-face-corner smTEXLINK', facesWithUV: parsed.objects.reduce((n, object) => n + object.faces.filter(face => face.uv !== null).length, 0), vInversion: 'NONE_APPLIED', multiStage: parsed.textures.some(texture => texture.animated) } , materialForensics: parsed.materials.map(material => ({ materialIndex: material.index, textureStages: material.textures, diffuse: 'NOT_SERIALIZED_IN_SMD_LAYOUT', transparency: material.textures.map(texture => texture.opacity).filter(Boolean), twoSide: 'NOT_SERIALIZED_IN_SMD_LAYOUT', selfIllum: 'NOT_SERIALIZED_IN_SMD_LAYOUT', blendType: 'NOT_SERIALIZED_IN_SMD_LAYOUT' })) } : { status: parseError ? 'ERROR' : 'NOT_APPLICABLE', error: parseError } }; });
+const sampleAudit = sampleRecords.map(record => { const model = modelRefs.find(ref => ref.toLowerCase().includes(`it${record.code.toLowerCase()}.ase`)) ?? record.modelRefs[0].path; const modelEntry = physicalModelAudit.find(entry => entry.sourcePath === norm(model)); const iconEntry = record.iconRefs[0]; const iconFile = findExact(iconEntry.path); const icon = { sourcePath: iconEntry.path, resolvedPath: iconFile ? norm(path.relative(root, iconFile)) : null, exists: Boolean(iconFile), format: iconFile ? path.extname(iconFile).slice(1).toUpperCase() : null, size: iconFile ? fs.statSync(iconFile).size : null, dimensions: iconFile ? dimensions(iconFile) : null }; const hasGround = Boolean(modelEntry?.physicalPath); return { code: record.code, name: record.name, category: record.category, sourceDefinition: record.sourceDefinition, visualRefs: { canonicalCode: record.code, iconRef: record.iconRefs[0], dropModelRef: record.modelRefs[0], equippedModelRef: ['WEAPON', 'SHIELD'].includes(record.category) ? record.modelRefs[0] : null, characterBodyReplacement: record.category === 'ARMOR' ? 'SOURCE_ARMOR_TABLE_REPLACEMENT' : 'NONE' }, model: modelEntry, icon, representations: { inventoryIcon: icon.exists ? 'INVENTORY_ICON' : 'NONE', groundModel: hasGround ? 'GROUND_MODEL' : 'NONE', equippedModel: ['WEAPON', 'SHIELD'].includes(record.category) && hasGround ? 'EQUIPPED_MODEL' : 'NONE', characterBodyReplacement: record.category === 'ARMOR' ? 'CHARACTER_BODY_REPLACEMENT' : 'NONE' } }; });
+const parsedModels = physicalModelAudit.filter(entry => entry.parser.status === 'PARSED_SMD_V062');
+const textureMap = new Map();
+for (const entry of parsedModels) for (const texture of entry.parser.textures) {
+  const sourcePath = texture.name.replaceAll('\\', '/');
+  textureMap.set(sourcePath.toLowerCase(), { sourcePath, materialIndex: texture.materialIndex });
+}
+const textureRefs = [...textureMap.values()];
+const textureAudit = textureRefs.map(ref => { const expected = `bin/Client/${ref.sourcePath}`; const file = findExact(expected); return { ...ref, expectedPath: norm(expected), resolvedPath: file ? norm(path.relative(root, file)) : null, status: file ? 'PRESENT_EXACT_PATH' : 'MISSING_EXACT_PATH', extension: path.extname(ref.sourcePath).toLowerCase(), size: file ? fs.statSync(file).size : null, dimensions: file ? dimensions(file) : null }; });
+const sampleModelStats = sampleAudit.map(sample => ({ code: sample.code, objects: sample.model?.parser.objectCount ?? 0, vertices: sample.model?.parser.vertexCount ?? 0, faces: sample.model?.parser.faceCount ?? 0, materials: sample.model?.parser.materialCount ?? 0 }));
+const prototypesDir = path.join(root, 'idle-web/generated-assets/item-prototypes'); fs.mkdirSync(prototypesDir, { recursive: true });
+const waModel = findExact('bin/Client/image/Sinimage/Items/DropItem/itWA108.smd'); const waTexture = findExact('bin/Client/image/Sinimage/Items/DropItem/itwa108.bmp');
+if (!waModel || !waTexture) throw new Error('WA108 source model or texture missing');
+const texturePng = path.join(prototypesDir, 'wa108-texture.png'); const decoded = decodeTextureA8(waTexture, texturePng);
+const waParsed = parseSmdV062(waModel); const groundPath = path.join(prototypesDir, 'item-wa108-ground.glb'); const equippedPath = path.join(prototypesDir, 'item-wa108-equipped.glb');
+const ground = writeStaticGlb(waParsed, texturePng, groundPath); const equipped = writeStaticGlb(waParsed, texturePng, equippedPath);
+const prototypes = { ground: { item: 'WA108', path: 'item-prototypes/item-wa108-ground.glb', context: 'GROUND_MODEL', ...ground, validation: validateGlb(groundPath) }, equippedWeapon: { item: 'WA108', path: 'item-prototypes/item-wa108-equipped.glb', context: 'EQUIPPED_MODEL_ONLY', ...equipped, validation: validateGlb(equippedPath), attachment: 'NOT_ATTACHED_TO_CHARACTER' }, texture: decoded };
+const audit = { schemaVersion: 1, status: 'COMPLETE_SAMPLE_FORENSICS', samples: sampleAudit, modelRefs: { total: modelRefs.length, uniquePhysicalFiles: new Set(physicalModelAudit.filter(entry => entry.physicalPath).map(entry => entry.physicalPath)).size, present: physicalModelAudit.filter(entry => entry.status !== 'MISSING').length, missing: physicalModelAudit.filter(entry => entry.status === 'MISSING').length, entries: physicalModelAudit }, sourcePipelines: { ground: 'src/sinbaram/sinSubMain.cpp:sinGetItemInfo -> Image\\sinImage\\Items\\DropItem\\it<DorpItem>.ASE', equipped: 'src/character.cpp:smCHAR::SetTool -> sinGetItemInfo -> smPattern.LoadCharactor -> HvRightHand/HvLeftHand', armor: 'src/playsub.cpp:SetChrArmor -> AddLoaderPattern (body/model replacement)', lhand: 'src/character.h:hvPOSI_LHAND=0x0002', rhand: 'src/character.h:hvPOSI_RHAND=0x0001', transform: 'character.cpp hand ObjBip parent in source character coordinate space' }, materials: { parser: 'parseSmdV062 (existing source-layout parser)', samples: sampleModelStats }, textures: { uniqueRefs: textureAudit.length, present: textureAudit.filter(entry => entry.status === 'PRESENT_EXACT_PATH').length, missing: textureAudit.filter(entry => entry.status === 'MISSING_EXACT_PATH').length, refs: textureAudit }, prototypes };
+fs.writeFileSync(path.join(out, 'item-visual-asset-audit.json'), JSON.stringify(audit, null, 2) + '\n');
+const textureOutput = { schemaVersion: 1, status: 'COMPLETE_SAMPLE_AND_GLOBAL_METADATA', totalModelRefs: modelRefs.length, uniquePhysicalModelFiles: audit.modelRefs.uniquePhysicalFiles, textureRefs: textureAudit, sampleTextureRefs: sampleAudit.flatMap(sample => (sample.model?.parser.textures ?? []).map(texture => ({ item: sample.code, ...texture }))) };
+fs.writeFileSync(path.join(out, 'item-model-texture-audit.json'), JSON.stringify(textureOutput, null, 2) + '\n');
+for (const record of sampleRecords) { const entry = sampleAudit.find(sample => sample.code === record.code); record.visualAudit = { representations: entry.representations, model: entry.model, icon: entry.icon, materialCount: entry.model?.parser.materialCount ?? null, textureRefCount: entry.model?.parser.textures.length ?? 0 }; }
+fs.writeFileSync(catalogPath, JSON.stringify(catalog, null, 2) + '\n');
+const doc = [
+  '# Item visual asset pipeline', '',
+  'Status: COMPLETE for the five-item representative sample and global metadata audit. No item definitions, stats, identity, inventory UI, character attachment, gameplay, or monster pipeline was changed.', '',
+  '## Source traces', '',
+  '- Ground models: sinGetItemInfo in src/sinbaram/sinSubMain.cpp formats Image\\sinImage\\Items\\DropItem\\it<DorpItem>.ASE.',
+  '- Equipped weapons/shields: smCHAR::SetTool in src/character.cpp calls sinGetItemInfo, loads the model, and assigns it to HvRightHand or HvLeftHand.',
+  '- Armor uses SetChrArmor/AddLoaderPattern to replace the character body pattern, not a hand attachment.',
+  '- Hand constants: hvPOSI_RHAND=0x0001, hvPOSI_LHAND=0x0002 in src/character.h.', '',
+  '## Formats and materials', '',
+  'The serialized sample references request ASE, while the available physical files are source-layout SMD extension variants. They were parsed with the existing parseSmdV062 parser; no monster-specific fallback or fuzzy texture lookup was used. Material texture names were read from each SMD material block and resolved only by serialized full path (case-insensitive filesystem comparison).', '',
+  '## Prototype boundary', '',
+  'Only WA108 was converted to two isolated GLBs: one ground prototype and one equipped-weapon-only prototype. The weapon is not attached to the Fighter.', '',
+  'Machine-readable outputs: tools/asset-research/output/item-visual-asset-audit.json and tools/asset-research/output/item-model-texture-audit.json.'
+].join('\\n') + '\\n';
+fs.writeFileSync(path.join(root, 'docs/source-analysis/ITEM-VISUAL-ASSET-PIPELINE.md'), doc);
+console.log(JSON.stringify({ samples: sampleCodes.length, modelRefs: modelRefs.length, present: audit.modelRefs.present, missing: audit.modelRefs.missing, textures: textureAudit.length, prototypes: ['ground', 'equippedWeapon'] }));

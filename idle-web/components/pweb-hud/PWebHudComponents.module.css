@@ -1,0 +1,188 @@
+/* Componentes de HUD compartilhados (alvo, jogador, mapa, carregamento). Tema "Ferro e Couro": tokens pv-* em app/padavium-ui.css. */
+.panel {
+  position: relative;
+  display: flex;
+  color: var(--pv-ink, #e9dfc4);
+  border: 2px solid;
+  border-color: var(--pv-bronze-hi, #d9b672) var(--pv-bronze-lo, #3f2c13) var(--pv-bronze-lo, #3f2c13) var(--pv-bronze, #a78450);
+  background-color: var(--pv-leather, #241b13);
+  background-image: linear-gradient(180deg, var(--pv-leather-hi, #33271b), var(--pv-leather-lo, #17110b));
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, 0 4px 10px rgba(0, 0, 0, 0.6);
+  text-shadow: 1px 1px 0 #000;
+  font: 12px/1.3 var(--pv-font-ui, Tahoma, Verdana, sans-serif);
+}
+
+.playerPanel { width: min(330px, calc(100vw - 32px)); min-height: 90px; gap: 10px; padding: 8px; }
+
+.portrait {
+  display: grid;
+  width: 60px;
+  min-width: 60px;
+  height: 60px;
+  place-items: center;
+  align-self: center;
+  border: 2px solid;
+  border-color: var(--pv-bronze-hi, #d9b672) var(--pv-bronze-lo, #3f2c13) var(--pv-bronze-lo, #3f2c13) var(--pv-bronze, #a78450);
+  color: var(--pv-gold-hi, #fbe3a0);
+  background: linear-gradient(180deg, #4a2a1c, #1d0f09);
+  box-shadow: 0 0 0 1px #000;
+  font: 700 24px/1 var(--pv-font-title, Georgia, serif);
+}
+
+.playerContent { display: grid; min-width: 0; flex: 1; align-content: center; gap: 5px; }
+.playerIdentity { display: grid; min-width: 0; gap: 1px; }
+
+.playerIdentity strong,
+.mapPanel strong {
+  overflow: hidden;
+  color: var(--pv-name, #ffd84a);
+  font: 700 13px/1.15 var(--pv-font-ui, Tahoma, sans-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playerIdentity span { color: var(--pv-ink-2, #b9aa88); font-size: 11px; }
+.resource { position: relative; display: grid; gap: 2px; }
+.resourceLabel { display: flex; justify-content: space-between; gap: 8px; color: var(--pv-ink-2, #ddd); font: 700 10px/1 var(--pv-font-ui, Tahoma, sans-serif); }
+
+.track {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid #000;
+  background: linear-gradient(180deg, #050302, #1d140c);
+  box-shadow: 0 0 0 1px var(--pv-bronze-mid, #7a5b2e);
+}
+
+.track > span {
+  display: block;
+  height: 100%;
+  background: var(--pv-hp-fill, linear-gradient(180deg, #ff9c84 0%, #e8402c 38%, #a3160c 62%, #c92516 100%));
+  transition: width 0.2s linear;
+}
+
+.resource_mp .track > span { background: var(--pv-mp-fill, linear-gradient(180deg, #a6d4ff 0%, #3c84e6 38%, #123f98 62%, #2a63c4 100%)); }
+
+/* ---- alvo: caixa no topo, nome em cima e barra de vida com o número dentro ---- */
+.targetPanel {
+  width: 100%;
+  min-height: 0;
+  align-items: stretch;
+  padding: 5px 26px 6px 8px;
+}
+
+.targetSelected { border-color: #e0806a #4a120b #3a0d08 #c4624e; }
+
+.targetMark { display: none; }
+
+.targetDetails { display: grid; min-width: 0; flex: 1; gap: 4px; }
+.targetHeading { display: flex; justify-content: center; min-width: 0; }
+
+.targetHeading strong {
+  overflow: hidden;
+  color: #ff9a6a;
+  font: 700 13px/1.2 var(--pv-font-ui, Tahoma, sans-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kicker { display: none; }
+.targetPanel .track { height: 13px; }
+.targetPanel .readout {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 15px;
+  color: #fff;
+  font: 700 10px/15px var(--pv-font-ui, Tahoma, sans-serif);
+  text-align: center;
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+.readout { color: var(--pv-ink-2, #e1d6bc); font: 700 10px/1 var(--pv-font-ui, Tahoma, sans-serif); text-align: right; }
+.unknownValue,
+.evidence { color: var(--pv-ink-3, #847659); font: 11px/1.2 var(--pv-font-ui, Tahoma, sans-serif); }
+.evidence { overflow-wrap: anywhere; text-align: center; }
+
+/* ---- mapa ---- */
+.mapPanel { display: grid; width: min(230px, calc(100vw - 32px)); align-content: center; gap: 3px; min-height: 56px; padding: 8px 12px; }
+.mapState { color: var(--pv-ink-2, #b9aa88); font-size: 11px; }
+
+/* ---- carregamento: barra de progresso antiga embaixo da arte ---- */
+.loading {
+  position: relative;
+  display: grid;
+  width: min(460px, calc(100vw - 32px));
+  gap: 5px;
+  color: var(--pv-ink, #e9dfc4);
+  text-align: center;
+  text-shadow: 1px 1px 0 #000, 0 0 4px #000;
+}
+
+/* trilho com blocos que andam em degraus */
+.loading::after {
+  content: "";
+  display: block;
+  height: 12px;
+  border: 1px solid #000;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 14px, rgba(0, 0, 0, 0.75) 14px 16px),
+    linear-gradient(180deg, #fff2b0 0%, #f0c63c 40%, #a87a10 60%, #d6a426 100%) 0 0 / 0% 100% no-repeat,
+    linear-gradient(180deg, #050302, #1d140c);
+  box-shadow: 0 0 0 1px var(--pv-bronze, #a78450), 0 0 0 2px #000;
+}
+
+.loading_busy::after { animation: load-steps 2.4s steps(12) infinite; }
+.loading_ready::after { background-size: auto, 100% 100%, auto; }
+.loading_error::after { background: linear-gradient(180deg, #ff9c84, #a3160c); }
+
+@keyframes load-steps {
+  from { background-size: auto, 0% 100%, auto; }
+  to { background-size: auto, 100% 100%, auto; }
+}
+
+.loadingGlyph { display: none; }
+
+.loading > span:last-of-type { display: grid; gap: 2px; }
+.loading strong { color: var(--pv-gold, #e8c26a); font: 700 14px/1.2 var(--pv-font-title, Georgia, serif); font-variant: small-caps; letter-spacing: 0.06em; }
+.loading small { color: var(--pv-ink-2, #b9aa88); font: 11px/1.35 var(--pv-font-ui, Tahoma, sans-serif); }
+.loading_error strong { color: #ff7a5c; }
+
+/* ---- placa de nome ---- */
+.nameplate { display: grid; width: 96px; justify-items: center; margin-left: -48px; transform: translateY(-100%); color: #fffaeb; font: 12px/1.15 var(--pv-font-ui, Arial, sans-serif); text-align: center; text-shadow: 1px 1px 0 #000; }
+.nameplatePortrait { display: grid; width: 72px; height: 72px; place-items: center; overflow: hidden; border: 2px solid #a78450; background-color: #282118; background-position: center 20%; background-size: cover; box-shadow: 0 0 0 1px #000; color: #ecd69e; font-size: 24px; }
+.nameplate strong { max-width: 100%; overflow: hidden; margin-top: 4px; font: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.nameplate small { color: #ffdc64; font-size: 11px; }
+.nameplateSelected .nameplatePortrait { border-color: #ffd36b; }
+
+/* ---- painel DEV (laboratório) ---- */
+.devPanel { position: fixed; z-index: 20; right: 16px; bottom: 16px; width: min(340px, calc(100vw - 32px)); color: #e9dfc8; border: 1px solid #79613d; background: #100d0bec; box-shadow: 0 3px 14px #000a; font: 12px/1.4 var(--pv-font-ui, Arial, sans-serif); }
+.devPanel summary { display: flex; min-height: 30px; align-items: center; gap: 8px; padding: 0 10px; color: #e7ca8a; cursor: pointer; list-style-position: inside; }
+.devPanel summary span { overflow: hidden; color: #b9ad94; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.devPanel dl { display: grid; gap: 0; margin: 0; padding: 3px 10px 9px; border-top: 1px solid #604b2e; }
+.devPanel dl > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; padding: 4px 0; border-bottom: 1px solid #ffffff12; }
+.devPanel dt { color: #b9ad94; }
+.devPanel dd { overflow-wrap: anywhere; margin: 0; color: #f0e6c8; }
+
+/* ---- ações (laboratório) ---- */
+.actions { position: fixed; bottom: 26px; left: 50%; display: flex; gap: 5px; transform: translateX(-50%); padding: 5px; border: 1px solid #8a6d3b; background: #0a0806dd; box-shadow: 0 4px 15px #000a; }
+.actionSlot { position: relative; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid; border-color: #8f7448 #2a1d0c #2a1d0c #8f7448; background: linear-gradient(#2c241a, #110d08); }
+.actionSlot img { width: 100%; height: 100%; object-fit: contain; }
+.actionSlot kbd { position: absolute; right: 2px; bottom: 1px; padding: 0 2px; color: #fff2d1; background: #050403cc; font: 9px/1.3 Arial, sans-serif; }
+.pwebCursor { position: fixed; z-index: 150; inset: 0; min-height: 100vh; cursor: url('/brand/prisonidle/ui/pweb-cursor.png') 0 0, default; }
+
+@media (max-width: 760px), (max-height: 500px) {
+  .playerPanel { width: min(280px, calc(100vw - 24px)); min-height: 80px; gap: 8px; padding: 6px; }
+  .portrait { width: 50px; min-width: 50px; height: 50px; }
+  .targetPanel { padding: 4px 22px 4px 6px; }
+  .targetHeading strong { font-size: 12px; }
+  .evidence { display: none; }
+  .mapPanel { width: min(168px, calc(100vw - 24px)); min-height: 50px; }
+  .devPanel { right: 8px; bottom: 8px; }
+  .actions { bottom: 14px; }
+  .actionSlot { width: 36px; height: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading_busy::after { animation: none; background-size: auto, 50% 100%, auto; }
+}

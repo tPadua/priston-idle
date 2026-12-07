@@ -1,0 +1,26 @@
+.page{min-height:100vh;padding:22px;background:#0e151a;color:#e7eff2;font-family:Arial,sans-serif}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:18px 20px;border:1px solid #2c3e46;border-radius:14px;background:linear-gradient(130deg,#172831,#10171c)}
+.eyebrow{color:#9db7c3;font-size:11px;letter-spacing:.14em}
+.hero h1{margin:7px 0;font-size:26px}
+.hero p,.footer{margin:0;color:#a9bac3;font-size:13px;line-height:1.5}
+.status{padding:10px 14px;border-radius:9px;background:#382c20;color:#f0c98c;font-size:11px;letter-spacing:.06em;text-align:center}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:14px 0;padding:12px;border:1px solid #293b44;border-radius:10px;background:#111b21}
+.toolbar label{display:flex;align-items:center;gap:8px;color:#b9c9d0;font-size:13px}
+.toolbar select,.toolbar input{color:#eef5f7;background:#17252c;border:1px solid #40535e;border-radius:6px;padding:7px}
+.toolbar input{width:150px}
+.view{height:min(66vh,680px);min-height:410px;overflow:hidden;border:1px solid #293b44;border-radius:12px;background:#141c20}
+.view canvas{display:block;width:100%;height:100%}
+.error,.notice{margin:12px 0;padding:11px 14px;border-radius:8px;line-height:1.45}
+.error{background:#39201e;color:#ffb9ae;white-space:pre-wrap}
+.notice{background:#14252d;color:#b8d3df}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.metric{padding:10px;border:1px solid #293b44;border-radius:8px;background:#111b21}
+.metric span{display:block;color:#8fa6b0;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.metric strong{display:block;margin-top:5px;color:#e4edf1;font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.footer{margin-top:12px;font-size:11px}
+.batchSamples{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:-4px 0 14px;padding:10px 12px;border:1px solid #293b44;border-radius:9px;background:#111b21}
+.batchSamples p{margin:5px 0 0;color:#d2dfe4;font-size:12px}
+.sampleButtons{display:flex;gap:8px}
+.sampleButtons button{padding:7px 10px;border:1px solid #40535e;border-radius:6px;background:#17252c;color:#eef5f7;cursor:pointer}
+.sampleButtons button:hover{background:#203640}
+@media(max-width:760px){.page{padding:10px}.hero{align-items:flex-start;flex-direction:column}.view{height:55vh;min-height:330px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

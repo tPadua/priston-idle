@@ -1,0 +1,7 @@
+.card{position:absolute;top:var(--pv-hud-gap,8px);right:calc(var(--pv-minimap,180px) + 28px);z-index:21;width:162px;border:1px solid var(--pv-bronze,#94704a);box-shadow:0 0 0 1px #000;background:transparent;color:#f4d286;text-align:center;pointer-events:auto;font:12px var(--pv-font-ui,serif)}
+.frame{width:160px;height:160px;pointer-events:none;background:transparent}
+.card strong{display:block;padding:4px 5px 0;text-shadow:1px 1px #000;overflow-wrap:anywhere;background:rgba(22,19,14,.95)}
+.card small{display:block;color:#d1c4aa;padding:3px;background:rgba(22,19,14,.95)}
+.card progress{display:block;width:calc(100% - 12px);height:8px;margin:3px 6px;accent-color:#bd3426}
+.close{position:absolute!important;right:2px;top:2px}
+@media(max-width:760px){.card{right:var(--pv-hud-gap,8px);top:calc(var(--pv-minimap,92px) + 64px);width:122px}.frame{width:120px;height:120px}}

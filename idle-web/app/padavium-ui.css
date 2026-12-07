@@ -1,0 +1,519 @@
+/*
+ * PadaviumPT · sistema visual "Ferro e Couro".
+ * Interface de MMO antigo, desenhada para o projeto: painéis de couro escuro com moldura de bronze em relevo,
+ * rebites nos cantos, barras de título gravadas, texto Tahoma com sombra dura e números em contorno preto.
+ * Nada de vidro, brilho difuso ou cantos redondos. Só tokens e utilitários com prefixo pv-: não muda as páginas
+ * de laboratório.
+ */
+:root {
+  /* couro, ferro e bronze */
+  --pv-leather-hi: #33271b;
+  --pv-leather: #241b13;
+  --pv-leather-lo: #17110b;
+  --pv-iron-hi: #5b5650;
+  --pv-iron: #34312d;
+  --pv-iron-lo: #1b1a18;
+  --pv-bronze-hi: #d9b672;
+  --pv-bronze: #a78450;
+  --pv-bronze-mid: #7a5b2e;
+  --pv-bronze-lo: #3f2c13;
+  --pv-black: #070504;
+
+  /* texto */
+  --pv-ink: #e9dfc4;
+  --pv-ink-2: #b9aa88;
+  --pv-ink-3: #847659;
+  --pv-name: #ffd84a;
+  --pv-gold: #e8c26a;
+  --pv-gold-hi: #fbe3a0;
+  --pv-gold-deep: #94692a;
+  --pv-good: #8ee05a;
+  --pv-bad: #ff5a46;
+  --pv-info: #8cc8ff;
+  --pv-ember: #e27a3a;
+
+  /* compatibilidade com módulos antigos */
+  --pv-line: rgba(167, 132, 80, 0.45);
+  --pv-line-strong: #a78450;
+  --pv-line-cold: rgba(150, 140, 120, 0.25);
+  --pv-surface: rgba(28, 21, 15, 0.94);
+  --pv-surface-strong: #1a130d;
+  --pv-surface-raised: #2c2218;
+  --pv-bg-0: #050403;
+  --pv-bg-1: #0d0a07;
+  --pv-bg-2: #17110b;
+  --pv-ok: var(--pv-good);
+  --pv-danger: var(--pv-bad);
+  --pv-mist: #8f8a80;
+
+  /* barras: gel antigo, faixa clara em cima */
+  --pv-hp-fill: linear-gradient(180deg, #ff9c84 0%, #e8402c 38%, #a3160c 62%, #c92516 100%);
+  --pv-mp-fill: linear-gradient(180deg, #a6d4ff 0%, #3c84e6 38%, #123f98 62%, #2a63c4 100%);
+  --pv-sp-fill: linear-gradient(180deg, #fff09a 0%, #e8b52a 38%, #9a6a08 62%, #c48d14 100%);
+  --pv-xp-fill: linear-gradient(180deg, #fff2b0 0%, #f0c63c 40%, #a87a10 60%, #d6a426 100%);
+
+  --pv-r-xs: 1px;
+  --pv-r-s: 2px;
+  --pv-r-m: 2px;
+  --pv-r-l: 3px;
+  --pv-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
+  --pv-shadow-s: 0 4px 10px rgba(0, 0, 0, 0.6);
+  --pv-glow: none;
+  --pv-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* granulado de couro (SVG inline, sem arquivo externo) */
+  --pv-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  /* veio de madeira (ruído esticado na horizontal, marrom escuro com transparência) para o console */
+  --pv-wood: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='160'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='.006 .26' numOctaves='4' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .06  0 0 0 0 .03  0 0 0 0 .01  3.2 0 0 0 -1.25'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>");
+  /* pergaminho para mapas */
+  --pv-parchment: #c9b48a;
+}
+
+/* As fontes do next/font chegam como variáveis no <body> (app/layout.tsx). Títulos usam serifas de livro antigo
+   (Palatino/Book Antiqua no Windows); o texto corrido usa Tahoma, a fonte de interface dos jogos de PC dos anos 2000. */
+body {
+  --pv-font-title: "Palatino Linotype", "Book Antiqua", Palatino, var(--brand-font-display, Georgia), Georgia, serif;
+  --pv-font-display: var(--pv-font-title);
+  --pv-font-ui: Tahoma, Verdana, "Segoe UI", Geneva, "DejaVu Sans", sans-serif;
+}
+
+/* Telas do jogo ocupam a janela inteira: o <main> do layout raiz perde a margem e a largura máxima do laboratório. */
+body:has(.pv-root) > main {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+}
+
+body:has(.pv-root) [data-testid="development-navigation"] { display: none; }
+
+/* Telas do jogo (.pv-root): neutraliza o CSS global do laboratório (header, nav, label, input em globals.css). */
+:where(.pv-root) header,
+:where(.pv-root) nav,
+:where(.pv-root) footer {
+  display: block;
+  gap: normal;
+  flex-wrap: nowrap;
+  padding: 0;
+  border: 0;
+}
+
+:where(.pv-root) label {
+  display: revert;
+  flex-direction: row;
+  margin: 0;
+}
+
+:where(.pv-root) input,
+:where(.pv-root) select,
+:where(.pv-root) textarea { margin: 0; }
+:where(.pv-root) ul,
+:where(.pv-root) ol { padding-left: 0; }
+:where(.pv-root) h1,
+:where(.pv-root) h2,
+:where(.pv-root) h3 { margin: 0; }
+:where(.pv-root) {
+  font: 12px/1.4 var(--pv-font-ui);
+  color: var(--pv-ink);
+}
+
+/* Medidas do HUD compartilhadas entre PlayableV02.module.css, PlayableMinimap e o portão. */
+.pv-root {
+  --pv-hud-gap: 8px;
+  --pv-minimap: 176px;
+  --pv-exp-h: 13px;
+  --pv-dock-h: 97px;
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+  .pv-root {
+    --pv-hud-gap: 6px;
+    --pv-minimap: 112px;
+    --pv-exp-h: 11px;
+    --pv-dock-h: 60px;
+  }
+}
+
+/* ---------- painel: couro com moldura de bronze em relevo ---------- */
+.pv-panel {
+  position: relative;
+  color: var(--pv-ink);
+  background-color: var(--pv-leather);
+  background-image: var(--pv-grain), linear-gradient(180deg, var(--pv-leather-hi), var(--pv-leather-lo));
+  background-blend-mode: soft-light, normal;
+  border: 2px solid;
+  border-color: var(--pv-bronze-hi) var(--pv-bronze-lo) var(--pv-bronze-lo) var(--pv-bronze);
+  border-radius: var(--pv-r-s);
+  box-shadow:
+    0 0 0 1px var(--pv-black),
+    inset 0 0 0 1px var(--pv-black),
+    inset 0 0 0 2px rgba(255, 214, 140, 0.1),
+    var(--pv-shadow);
+}
+
+/* rebites de bronze nos quatro cantos */
+.pv-ornate::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: 1;
+  pointer-events: none;
+  --rivet: radial-gradient(circle at 45% 38%, #fff0c0 0 0.8px, #c79d55 1.4px, #6b4a1c 2.6px, rgba(0, 0, 0, 0.7) 3.2px, transparent 3.8px);
+  background:
+    var(--rivet) top left / 9px 9px no-repeat,
+    var(--rivet) top right / 9px 9px no-repeat,
+    var(--rivet) bottom left / 9px 9px no-repeat,
+    var(--rivet) bottom right / 9px 9px no-repeat;
+}
+
+/* área funda (lista, bolsa, campo de texto): relevo invertido */
+.pv-inset {
+  background: rgba(5, 3, 2, 0.55);
+  border: 1px solid;
+  border-color: #050302 #6d5534 #6d5534 #050302;
+}
+
+/* ---------- janela: barra de título gravada ---------- */
+.pv-titlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 4px 0 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 226, 160, 0.16), rgba(255, 226, 160, 0) 45%),
+    linear-gradient(180deg, #4d3b22 0%, #2c2113 60%, #1d160d 100%);
+  border-bottom: 1px solid var(--pv-black);
+  box-shadow: 0 1px 0 rgba(255, 214, 140, 0.12);
+  user-select: none;
+}
+
+.pv-titlebar[data-drag="true"] { cursor: move; touch-action: none; }
+
+.pv-wintitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pv-gold);
+  font: 700 13px/26px var(--pv-font-title);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 var(--pv-black);
+}
+
+.pv-wintitle::before,
+.pv-wintitle::after {
+  content: "◆";
+  margin: 0 8px;
+  color: var(--pv-bronze-mid);
+  font-size: 7px;
+  vertical-align: 2px;
+}
+
+/* botão fechar: quadradinho de bronze com X */
+.pv-close {
+  display: grid;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid;
+  border-color: #c9a463 #3a2810 #3a2810 #b08c4f;
+  background: linear-gradient(180deg, #6a3a26, #3e1b10);
+  box-shadow: 0 0 0 1px var(--pv-black);
+  color: #f6d6a6;
+  font: 700 12px/1 var(--pv-font-ui);
+  cursor: pointer;
+}
+
+.pv-close:hover { background: linear-gradient(180deg, #8c4a30, #561f12); color: #fff; }
+.pv-close:active { border-color: #3a2810 #b08c4f #c9a463 #3a2810; }
+.pv-close:focus-visible { outline: 1px dotted var(--pv-gold-hi); outline-offset: 2px; }
+
+/* abas de pasta */
+.pv-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px 0;
+  border-bottom: 1px solid var(--pv-bronze-mid);
+}
+
+.pv-tabs > button {
+  position: relative;
+  bottom: -1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 0 12px;
+  border: 1px solid var(--pv-bronze-lo);
+  border-bottom-color: var(--pv-bronze-mid);
+  background: linear-gradient(180deg, #2a2016, #18120c);
+  color: var(--pv-ink-3);
+  font: 700 12px/1 var(--pv-font-ui);
+  text-shadow: 1px 1px 0 var(--pv-black);
+  cursor: pointer;
+}
+
+.pv-tabs > button:hover { color: var(--pv-ink); }
+
+.pv-tabs > button[aria-selected="true"] {
+  border-color: var(--pv-bronze) var(--pv-bronze-lo) transparent var(--pv-bronze);
+  background: linear-gradient(180deg, #4a3922, var(--pv-leather));
+  color: var(--pv-name);
+}
+
+/* ---------- textos ---------- */
+.pv-title {
+  margin: 0;
+  color: var(--pv-gold);
+  font-family: var(--pv-font-title);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-shadow: 1px 1px 0 var(--pv-black), 0 0 1px var(--pv-black);
+}
+
+/* texto de metal fundido para logotipo e títulos grandes */
+.pv-metal {
+  background: linear-gradient(180deg, #fff4cc 0%, #f1cf78 38%, #9c6c22 52%, #e7c56f 70%, #fff0c0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(1px 1px 0 #1a0f04) drop-shadow(0 0 1px #000) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.7));
+}
+
+.pv-eyebrow {
+  margin: 0;
+  color: var(--pv-ink-2);
+  font: 11px/1.3 var(--pv-font-ui);
+  text-shadow: 1px 1px 0 var(--pv-black);
+}
+
+.pv-muted { color: var(--pv-ink-2); }
+
+/* filete gravado: linha escura + linha clara */
+.pv-rule {
+  height: 0;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--pv-black);
+  border-bottom: 1px solid rgba(255, 214, 140, 0.16);
+}
+
+/* números do HUD: branco com contorno preto */
+.pv-num {
+  color: #fff;
+  font: 700 11px/1 var(--pv-font-ui);
+  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+
+/* ---------- botões de bronze ---------- */
+.pv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid;
+  border-color: #c9a463 #4b3417 #3a2810 #b08c4f;
+  border-radius: var(--pv-r-xs);
+  background: linear-gradient(180deg, #73592f 0%, #4d3a1f 47%, #3b2c16 53%, #2b200f 100%);
+  box-shadow: 0 0 0 1px var(--pv-black), inset 0 1px 0 rgba(255, 232, 175, 0.22);
+  color: #f4dc9a;
+  font: 700 12px/1 var(--pv-font-ui);
+  text-shadow: 1px 1px 0 var(--pv-black);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pv-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #8a6c3b 0%, #5e4726 47%, #4a3719 53%, #372811 100%);
+  color: #fff3c6;
+}
+
+.pv-btn:active:not(:disabled) {
+  border-color: #3a2810 #b08c4f #c9a463 #4b3417;
+  background: linear-gradient(180deg, #2b200f, #4d3a1f);
+  padding-top: 2px;
+}
+
+.pv-btn:disabled { filter: grayscale(0.8) brightness(0.65); cursor: not-allowed; }
+
+.pv-btn:focus-visible,
+.pv-focus:focus-visible {
+  outline: 1px dotted var(--pv-gold-hi);
+  outline-offset: 2px;
+}
+
+.pv-btn[aria-expanded="true"],
+.pv-btn[aria-pressed="true"] {
+  border-color: #3a2810 #b08c4f #c9a463 #4b3417;
+  background: linear-gradient(180deg, #2b200f, #4d3a1f);
+  color: var(--pv-name);
+}
+
+/* principal: latão claro com letra escura */
+.pv-btn--primary {
+  border-color: #fff0bd #6b4a16 #573a0e #e8c77c;
+  background: linear-gradient(180deg, #f7dc92 0%, #d9ac52 46%, #b4842e 54%, #8f6420 100%);
+  color: #2a1a06;
+  text-shadow: 0 1px 0 rgba(255, 244, 205, 0.6);
+  box-shadow: 0 0 0 1px var(--pv-black), inset 0 1px 0 rgba(255, 252, 235, 0.7);
+}
+
+.pv-btn--primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffe7a6 0%, #e6bb60 46%, #c49338 54%, #9c6e24 100%);
+  color: #1d1204;
+}
+
+.pv-btn--primary:active:not(:disabled) {
+  border-color: #573a0e #e8c77c #fff0bd #6b4a16;
+  background: linear-gradient(180deg, #8f6420, #d9ac52);
+}
+
+.pv-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pv-ink-2);
+}
+
+.pv-btn--ghost:hover:not(:disabled) { background: rgba(255, 214, 140, 0.08); color: var(--pv-ink); }
+
+.pv-btn--danger {
+  border-color: #e0806a #4a120b #3a0d08 #c4624e;
+  background: linear-gradient(180deg, #8c2b20 0%, #631a12 47%, #4c120c 53%, #380c07 100%);
+  color: #ffd7c4;
+}
+
+.pv-btn--danger:hover:not(:disabled) { background: linear-gradient(180deg, #a53528 0%, #752016 47%, #5a160f 53%, #431009 100%); color: #fff; }
+
+.pv-btn--sm { min-height: 22px; padding: 0 8px; font-size: 11px; gap: 4px; }
+.pv-btn--lg { min-height: 34px; padding: 0 18px; font-size: 13px; }
+.pv-btn--block { width: 100%; }
+.pv-btn--icon { width: 28px; padding: 0; }
+.pv-btn--icon.pv-btn--sm { width: 22px; }
+
+/* ---------- ícones e teclas ---------- */
+.pv-ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.9));
+}
+
+.pv-kbd {
+  display: inline-grid;
+  min-width: 16px;
+  height: 15px;
+  padding: 0 3px;
+  place-items: center;
+  border: 1px solid;
+  border-color: #8d7a5a #2a2014 #2a2014 #8d7a5a;
+  background: linear-gradient(180deg, #3d3426, #1c1710);
+  color: #efe2bf;
+  font: 700 9px/1 var(--pv-font-ui);
+  letter-spacing: 0;
+  text-shadow: 1px 1px 0 #000;
+}
+
+/* ---------- barra de recurso (gel) ---------- */
+.pv-bar {
+  position: relative;
+  height: 9px;
+  overflow: hidden;
+  border: 1px solid var(--pv-black);
+  background: linear-gradient(180deg, #050302, #1d140c);
+  box-shadow: 0 0 0 1px var(--pv-bronze-mid);
+}
+
+.pv-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--pv-fill, var(--pv-xp-fill));
+  box-shadow: inset -1px 0 0 rgba(0, 0, 0, 0.6);
+  transition: width 0.2s linear;
+}
+
+.pv-bar--hp { --pv-fill: var(--pv-hp-fill); }
+.pv-bar--mp { --pv-fill: var(--pv-mp-fill); }
+.pv-bar--sp { --pv-fill: var(--pv-sp-fill); }
+.pv-bar--xp { --pv-fill: var(--pv-xp-fill); }
+
+/* ---------- campos ---------- */
+.pv-input {
+  width: 100%;
+  min-height: 26px;
+  padding: 0 6px;
+  border: 1px solid;
+  border-color: #050302 #7a6040 #7a6040 #050302;
+  border-radius: 0;
+  background: #0b0805;
+  color: #fff1c4;
+  font: 13px/1.2 var(--pv-font-ui);
+  outline: none;
+}
+
+.pv-input:focus { border-color: #050302 var(--pv-gold) var(--pv-gold) #050302; background: #120d07; }
+.pv-input::placeholder { color: #6a5d45; }
+
+/* ---------- rolagem antiga: trilho fundo e alça de bronze ---------- */
+.pv-scroll { scrollbar-width: thin; scrollbar-color: #7a5b2e #0b0805; }
+.pv-scroll::-webkit-scrollbar { width: 12px; height: 12px; }
+.pv-scroll::-webkit-scrollbar-track { background: #0b0805; border-left: 1px solid #000; }
+.pv-scroll::-webkit-scrollbar-thumb {
+  border: 1px solid;
+  border-color: #c9a463 #3a2810 #3a2810 #b08c4f;
+  background: linear-gradient(90deg, #6e5530, #3a2b17);
+}
+
+/* ---------- animações (curtas: interface antiga abre seco) ---------- */
+@keyframes pv-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pv-fade-up {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pv-pop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pv-spin { to { transform: rotate(360deg); } }
+
+@keyframes pv-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+@keyframes pv-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
+}
+
+.pv-anim-pop { animation: pv-pop 0.12s linear both; }
+.pv-anim-up { animation: pv-fade-up 0.18s linear both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pv-anim-pop,
+  .pv-anim-up { animation: none; }
+}

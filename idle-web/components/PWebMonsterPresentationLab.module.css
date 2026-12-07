@@ -1,0 +1,46 @@
+.page {min-height:100vh;padding:1.6rem clamp(1rem,3vw,3rem) 3rem;background:#101619;color:#e8eceb;font:400 14px/1.5 Arial,sans-serif;}
+.header {display:flex;justify-content:space-between;align-items:flex-start;gap:2rem;margin:0 auto 1.4rem;max-width:1440px;}
+.header h1 {margin:.1rem 0 .35rem;font-size:clamp(1.7rem,3vw,2.5rem);font-weight:650;letter-spacing:-.035em;}
+.header p {margin:.2rem 0;color:#aebbbc;}
+.eyebrow {color:#c8a661!important;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;}
+.status {max-width:38rem;padding:.55rem .8rem;border:1px solid #3e5553;color:#c4d8cd;background:#182321;font-size:.75rem;font-weight:600;}
+.toolbar {display:flex;justify-content:space-between;align-items:center;gap:1rem;max-width:1440px;margin:0 auto 1rem;padding:.8rem 1rem;border:1px solid #293538;background:#182024;color:#aebbbc;}
+.toolbar label,.eventInput label {display:flex;align-items:center;gap:.6rem;color:#dce2de;font-size:.8rem;}
+.toolbar select,.eventInput input {max-width:22rem;padding:.48rem .6rem;border:1px solid #465558;border-radius:3px;color:#f1f3ed;background:#11181b;}
+.layout {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(18rem,.8fr);gap:1rem;max-width:1440px;margin:auto;}
+.visualPanel,.evidencePanel {min-width:0;border:1px solid #293538;background:#151d21;}
+.visualPanel {padding:.8rem;}
+.canvas {position:relative;height:min(60vh,640px);min-height:340px;overflow:hidden;background:#141c20;}
+.canvas canvas {display:block;width:100%;height:100%;}
+.damageLayer {position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.reviewContext {max-width:1440px;margin:0 auto 1rem;padding:.8rem 1rem;border:1px solid #4a665d;background:#182321;color:#dce8e3;font-size:.82rem;}
+.reviewContext strong {color:#e8d096;}
+.reviewContext ol {display:flex;flex-wrap:wrap;gap:.45rem 1.6rem;padding-left:1.5rem;margin:.55rem 0;}
+.reviewContext span {color:#a7c1b7;}
+.motionMatrix {display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.35rem;margin:.7rem 0;}
+.motionMatrix span {display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;padding:.35rem .45rem;border:1px solid #36474a;background:#11181b;font-size:.67rem;}
+.motionMatrix strong {text-transform:uppercase;color:#dce5e1;}
+.motionMatrix b {color:#a7d6b0;}
+.motionMatrix span[data-evidence="UNKNOWN"] b {color:#b9bbbe;}
+.motionMatrix span[data-evidence="FALLBACK"] b {color:#e9c478;}
+.motionMatrix small {flex-basis:100%;color:#96a6a7;}
+.actions,.eventInput {display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-top:.7rem;}
+.actions button,.eventInput button {padding:.5rem .75rem;border:1px solid #536160;border-radius:3px;color:#eff3ed;background:#273235;cursor:pointer;}
+.actions button:hover,.eventInput button:hover {background:#354245;}
+.toggle {display:flex;align-items:center;gap:.4rem;padding:.35rem .5rem;color:#d3ddda;font-size:.8rem;}
+.eventInput {padding:.7rem 0;border-top:1px solid #293538;border-bottom:1px solid #293538;}
+.eventInput label {flex-direction:column;align-items:flex-start;gap:.2rem;}
+.eventInput input {width:6rem;}
+.eventInput .remove {border-color:#7e5147;background:#402923;}
+.runtimeLine,.damageOutput {margin:.65rem 0 0;color:#b7c5c2;font-size:.78rem;}
+.damageOutput strong {color:#f4e2a9;}
+.error {white-space:pre-wrap;color:#ffc0ac;}
+.evidencePanel {display:flex;flex-direction:column;gap:.85rem;padding:1rem;}
+.evidencePanel h2 {margin:0;font-size:1.05rem;}
+.targetProxy {display:flex;flex-direction:column;gap:.35rem;padding:.7rem;border:1px dashed #6b7d7d;background:#11181b;color:#d8e3df;font-size:.75rem;}
+.targetProxy strong {color:#e6c47b;}
+.evidence {display:grid;grid-template-columns:8.4rem 1fr;gap:.6rem;align-items:start;color:#b6c3c0;font-size:.78rem;}
+.badge {display:inline-flex;justify-content:center;padding:.18rem .35rem;border:1px solid currentColor;font-size:.63rem;font-weight:700;letter-spacing:.04em;}
+.PWEB_DIRECT {color:#a4d8ad;}.PWEB_PARTIAL {color:#e6c47b;}.PWEB_UNKNOWN {color:#b5b7ba;}
+.reviewPresentation{padding:12px;background:#0b1115}.reviewPresentation .header{max-width:none;margin:0 auto 10px;align-items:center}.reviewPresentation .header h1{font-size:clamp(22px,3vw,34px)}.reviewPresentation .layout{grid-template-columns:minmax(0,1fr);max-width:none;margin:0}.reviewPresentation .visualPanel{padding:12px;border-radius:10px}.reviewPresentation .canvas{height:min(66vh,820px);min-height:460px}.reviewPresentation .motionMatrix,.reviewPresentation .runtimeLine{display:none}.reviewPresentation:not(.reviewDetailedScenario) .eventInput{display:none}.reviewPresentation .actions{gap:8px}.reviewPresentation .actions button{min-height:42px;padding:8px 13px;font-size:13px}.reviewPresentation .reviewContext{max-width:none;margin-bottom:10px}.reviewPresentation .damageOutput{font-size:14px}
+@media(max-width:900px){.header{display:block}.status{display:inline-block;margin-top:.8rem}.layout{grid-template-columns:1fr}.toolbar{align-items:flex-start;flex-direction:column}.canvas{min-height:280px}}

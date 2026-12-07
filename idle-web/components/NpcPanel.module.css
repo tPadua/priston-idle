@@ -1,0 +1,186 @@
+/* Janela de NPC: conversa, missões e loja. Arrastável pela barra de título. */
+.panel {
+  position: fixed;
+  z-index: 42;
+  top: calc(var(--pv-hud-gap) + 74px);
+  left: var(--pv-hud-gap);
+  display: flex;
+  width: min(360px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--pv-hud-gap) - 74px - var(--pv-dock-h) - var(--pv-exp-h) - 20px);
+  flex-direction: column;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 2px;
+}
+
+.identity > div { display: grid; gap: 1px; min-width: 0; }
+.identity strong { color: var(--pv-name); font-size: 13px; text-shadow: 1px 1px 0 #000; }
+.identity small { color: var(--pv-ink-3); font-size: 11px; }
+
+.portrait {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border: 2px solid;
+  border-color: var(--pv-bronze-hi) var(--pv-bronze-lo) var(--pv-bronze-lo) var(--pv-bronze);
+  background: linear-gradient(180deg, #2f3b24, #121a0c);
+  box-shadow: 0 0 0 1px #000;
+  color: #e8f0b8;
+  font: 700 20px/1 var(--pv-font-title);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.dot {
+  display: inline-grid;
+  min-width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  place-items: center;
+  padding: 0 3px;
+  border: 1px solid #000;
+  background: #c62a17;
+  color: #fff;
+  font: 700 9px/1 var(--pv-font-ui);
+}
+
+.content {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px;
+}
+
+.quiet { margin: 0; color: var(--pv-ink-3); font-style: italic; }
+
+/* fala do NPC: caixa de pergaminho escuro */
+.speech {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-color: #050302 #6d5534 #6d5534 #050302;
+  background: linear-gradient(145deg, rgba(75,56,33,.75), rgba(17,20,18,.94));
+  color: #f2e8cc;
+  font: 13px/1.55 var(--pv-font-ui);
+}
+
+.sectionTitle {
+  margin: 4px 0 0;
+  padding: 2px 6px;
+  border: 1px solid #000;
+  background: linear-gradient(180deg, #3a2c19, #241a0f);
+  color: var(--pv-gold);
+  font: 700 12px/1.3 var(--pv-font-title);
+  font-variant: small-caps;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 5px;
+  border: 1px solid #000;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.rows li:hover { background: rgba(60, 44, 20, 0.45); }
+.rows li[data-unavailable="true"] { opacity: 0.5; }
+.rows li[data-done="true"] { opacity: 0.6; }
+
+.rowIcon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  color: var(--pv-gold);
+}
+
+.rowText { display: grid; gap: 1px; min-width: 0; }
+.rowText strong { overflow: hidden; color: #f0a64e; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.rowText strong em { color: var(--pv-ink-2); font-style: normal; }
+.rowText small { color: var(--pv-ink-3); font-size: 10px; }
+.repairActions { display: grid; gap: 5px; margin-top: 6px; }
+.rowText :global(.pv-bar) { height: 6px; margin-top: 2px; }
+
+.itemArt {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid;
+  border-color: #8f7448 #2a1d0c #2a1d0c #8f7448;
+  background: linear-gradient(180deg, #2c241a, #110d08);
+}
+
+.itemArt :global(img) { width: 32px; height: 32px; }
+
+.price {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--pv-name);
+  font: 700 11px/1 var(--pv-font-ui);
+  white-space: nowrap;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.price :global(.pv-ico) { width: 11px; height: 11px; }
+.price[data-short="true"] { color: #ff6a4f; }
+
+.footer {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px !important;
+  border-top: 1px solid #000 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 214, 140, 0.1);
+}
+
+.footer small { color: var(--pv-ink-3); font-size: 10px; }
+
+.gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid;
+  border-color: #050302 #6d5534 #6d5534 #050302;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--pv-name);
+  font: 700 12px/1.3 var(--pv-font-ui);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.gold :global(.pv-ico) { width: 12px; height: 12px; }
+
+@media (max-width: 760px), (max-height: 500px) {
+  .panel {
+    top: auto;
+    right: 0;
+    bottom: calc(var(--pv-exp-h) + var(--pv-dock-h));
+    left: 0;
+    width: auto;
+    max-height: min(62dvh, calc(100dvh - 60px));
+    translate: none !important;
+  }
+}
+
+.tutorial{padding:13px;margin-bottom:15px;border:1px solid #9b7e43;background:#241f1488;border-radius:4px;line-height:1.5}.tutorial h3{margin:0 0 8px;color:#f4d28c}.tutorial strong{color:#cbd6ad;font-size:13px}
